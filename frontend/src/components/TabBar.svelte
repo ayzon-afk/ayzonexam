@@ -92,6 +92,14 @@
     }
   }
 
+  /* Самые узкие телефоны (320): «Сообщество» целиком, без «…». */
+  @media (max-width: 350px) {
+    span {
+      font-size: 10px;
+      letter-spacing: -0.2px;
+    }
+  }
+
   @media (min-width: 900px) {
     nav {
       inset: 0 auto 0 0;

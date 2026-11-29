@@ -243,12 +243,17 @@
     display: grid;
     gap: 2px;
     align-content: start;
-    padding: 14px 12px;
-    text-align: left;
+    justify-items: center;
+    padding: 14px 8px;
+    text-align: center;
   }
 
   .history {
     padding: 0 16px;
     margin-top: 4px;
+  }
+
+  .part .tag {
+    text-wrap: balance;
   }
 </style>

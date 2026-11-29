@@ -52,7 +52,7 @@
       <li class="row">
         <Avatar name={f.nickname} />
         <span class="grow">
-          <strong>{f.nickname}</strong>
+          <strong class="nick">{f.nickname}</strong>
           <span class="tag">{f.band === null ? t('friends.noBand') : formatBand(f.band)}</span>
         </span>
         <button class="btn btn-small" onclick={() => go({ s: 'duel' })}>{t('duel.challenge')}</button>

@@ -126,7 +126,7 @@
           <span class="place" class:top={p.place <= 3}>{p.place}</span>
           <Avatar name={p.nickname} />
           <span class="grow">
-            <strong>{p.me ? t('rating.you') : p.nickname}</strong>
+            <strong class="nick">{p.me ? t('rating.you') : p.nickname}</strong>
             {#if p.center}<span class="tag">{p.center}</span>{/if}
           </span>
           <Delta n={p.delta} />

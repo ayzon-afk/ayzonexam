@@ -125,7 +125,7 @@
           <span class="who" role="cell">
             <Avatar name={s.nickname} size={34} />
             <span class="name">
-              <strong>{s.nickname}</strong>
+              <strong class="nick">{s.nickname}</strong>
               {#if s.role}<span class="tag">{s.role === 'admin' ? t('cab.roleAdmin') : t('cab.roleTeacher')}</span>{/if}
             </span>
           </span>

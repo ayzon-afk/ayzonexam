@@ -17,6 +17,7 @@
   header {
     display: grid;
     gap: 4px;
+    text-align: center;
   }
 
   h1 {

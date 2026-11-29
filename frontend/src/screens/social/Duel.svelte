@@ -173,7 +173,7 @@
           <button class="row" onclick={() => open(d.code)}>
             <Avatar name={other?.nickname ?? '?'} />
             <span class="grow">
-              <strong>{other?.nickname ?? t('duel.waiting')}</strong>
+              <strong class="nick">{other?.nickname ?? t('duel.waiting')}</strong>
               <span class="tag">{t(`duel.state.${d.state}` as Key)}</span>
             </span>
             {#if d.state === 'done' && other}<span class="num">{(me1 ? d.challenger : d.opponent)?.score}:{other.score}</span>{/if}

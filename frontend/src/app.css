@@ -103,6 +103,20 @@ p {
   margin: 0;
 }
 
+/* Заголовок экрана — по центру (на телефоне ровнее); списки и длинные тексты — слева, их так легче читать. */
+h1 {
+  text-align: center;
+}
+
+/* Ник в строке списка — одной строкой с «…»: «Shahzoda_Abdurakhmonova» не рвётся посреди слова. */
+.nick {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
 .btn {
   display: block;
   width: 100%;

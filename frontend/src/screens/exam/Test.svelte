@@ -311,8 +311,8 @@
         {/each}
       </div>
       <div class="acts">
-        <button class="flagbtn" class:on={flags.includes(current)} aria-pressed={flags.includes(current)} onclick={toggleFlag}>
-          ⚑ {t('exam.flag')} · {current + 1}
+        <button class="flagbtn" class:on={flags.includes(current)} aria-pressed={flags.includes(current)} title={t('exam.flag')} onclick={toggleFlag}>
+          ⚑ <span class="flaglabel">{t('exam.flag')} · </span>{current + 1}
         </button>
         <span class="grow"></span>
         <button class="arrow" aria-label={t('exam.prev')} disabled={current === 0} onclick={() => goTo(current - 1)}>‹</button>
@@ -498,6 +498,17 @@
 
   .pgroup.on {
     opacity: 1;
+  }
+
+  /* Телефон: номера только своей части, чужие — подписью; «Вернуться позже» — значком с номером. */
+  @media (max-width: 560px) {
+    .pgroup:not(.on) .n {
+      display: none;
+    }
+
+    .flaglabel {
+      display: none;
+    }
   }
 
   .plabel {

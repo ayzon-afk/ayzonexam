@@ -111,7 +111,7 @@
             <span class="place">{p.place}</span>
             <Avatar name={p.nickname} />
             <span class="grow">
-              <strong>{p.nickname}</strong>
+              <strong class="nick">{p.nickname}</strong>
               {#if p.center}<span class="tag">{p.center}</span>{/if}
             </span>
             <span class="num">{formatBand(p.band)}</span>
@@ -140,7 +140,7 @@
           <button class="row" disabled={!w.center_id} onclick={() => w.center_id && go({ s: 'center', id: w.center_id })}>
             <Avatar name={w.nickname} />
             <span class="grow">
-              <strong>{w.nickname}</strong>
+              <strong class="nick">{w.nickname}</strong>
               <span class="tag">{fmtMonth(w.month)}{w.center ? ` · ${w.center}` : ''}</span>
             </span>
             <span class="num">{formatBand(w.band)}</span>

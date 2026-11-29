@@ -92,7 +92,7 @@
     <Avatar name={champ.nickname} size={48} />
     <span class="grow">
       <span class="tag">{t('champ.title')}</span>
-      <strong>{champ.nickname}</strong>
+      <strong class="nick">{champ.nickname}</strong>
       {#if champ.center}<span class="tag">{champ.center}</span>{/if}
     </span>
     <span class="num big">{formatBand(champ.band)}</span>
@@ -241,7 +241,12 @@
     display: grid;
     gap: 2px;
     align-content: start;
+    justify-items: center;
     min-height: 76px;
-    text-align: left;
+    text-align: center;
+  }
+
+  .tile .tag {
+    text-wrap: balance;
   }
 </style>
