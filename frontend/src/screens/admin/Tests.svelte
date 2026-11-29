@@ -87,6 +87,22 @@
     }
   }
 
+  // Тесты канала (V08-T03-R) приходят выключенными — после предпросмотра нескольких включаются все разом.
+  const hiddenChannel = $derived((tests ?? []).filter((t) => !t.active && /^V\d{2}-T\d+-[LR]$/.test(String(t.source ?? ''))).length)
+  async function showChannel() {
+    if (!confirm(`Показать ученикам все скрытые тесты канала (${hiddenChannel})?`)) return
+    busy = 'Включаю тесты канала…'
+    try {
+      const r = await adm.post<{ count: number }>('tests/show-channel', {})
+      note = `Видно ученикам: ${r.count} тестов канала.`
+      await load()
+    } catch {
+      note = 'Не получилось включить — попробуйте ещё раз.'
+    } finally {
+      busy = ''
+    }
+  }
+
   // Папка конвертера: в каждой подпапке test.json, аудио (audio.*) и картинки групп (по image_file).
   let imported = $state<string[]>([])
   async function importFolder(files: FileList | null) {
@@ -324,6 +340,9 @@
     <label class="btn btn-plain file"
       >Загрузить папку тестов канала<input type="file" webkitdirectory multiple onchange={(e) => importFolder((e.target as HTMLInputElement).files)} /></label
     >
+    {#if hiddenChannel}
+      <button class="btn btn-plain" disabled={!!busy} onclick={showChannel}>Показать все скрытые тесты канала ({hiddenChannel})</button>
+    {/if}
     {#if imported.length}
       <ul class="card stack">
         {#each imported as line, i (i)}<li>{line}</li>{/each}

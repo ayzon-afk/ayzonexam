@@ -179,3 +179,19 @@ func readFile(fh *multipart.FileHeader, limit int64) ([]byte, error) {
 	}
 	return data, err
 }
+
+// channelSource — тест канала «IELTS Volume» (V08-T03-R): их загружают папкой сотней сразу.
+const channelSource = `^V[0-9]{2}-T[0-9]+-[LR]$`
+
+// adminTestsShowChannel — показать ученикам все скрытые тесты канала одной кнопкой, после загрузки папки и
+// предпросмотра нескольких. Свои задания владельца (без source канала) не трогает.
+func (s *server) adminTestsShowChannel(w http.ResponseWriter, r *http.Request, a users.User) {
+	ctx := r.Context()
+	tag, err := s.DB.Exec(ctx, `UPDATE tests SET active = true WHERE NOT active AND source ~ $1`, channelSource)
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	s.audit(ctx, a.TelegramID, "test.show_channel", "", map[string]any{"count": tag.RowsAffected()})
+	writeJSON(w, http.StatusOK, map[string]int64{"count": tag.RowsAffected()})
+}

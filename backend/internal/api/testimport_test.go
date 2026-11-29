@@ -94,3 +94,28 @@ func TestTestImport(t *testing.T) {
 		t.Fatalf("замена после попыток: %d %s", r.code, r.raw)
 	}
 }
+
+func TestShowChannelTests(t *testing.T) {
+	h := newHandler(t, Deps{Admins: []int64{adminTG}})
+	admin, auth := initData(adminTG, ""), initData(9262, "")
+	ctx := t.Context()
+	for _, src := range []string{"V03-T07-R", "V05-T01-L", ""} {
+		if _, err := pool.Exec(ctx, `INSERT INTO tests (kind, title, minutes, questions, active, source)
+			VALUES ('reading', 'скрытый ' || $1, 20, '[]', false, $1)`, src); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if r := do(t, h, "POST", "/api/admin/tests/show-channel", auth, `{}`); r.code != 404 {
+		t.Fatalf("не админ включил тесты: %d", r.code)
+	}
+	if r := do(t, h, "POST", "/api/admin/tests/show-channel", admin, `{}`); r.code != 200 || r.body["count"].(float64) < 2 {
+		t.Fatalf("включить тесты канала: %d %s", r.code, r.raw)
+	}
+	var hidden int
+	pool.QueryRow(ctx, `SELECT count(*) FROM tests WHERE NOT active AND source IN ('V03-T07-R', 'V05-T01-L')`).Scan(&hidden)
+	var own bool
+	pool.QueryRow(ctx, `SELECT active FROM tests WHERE title = 'скрытый '`).Scan(&own)
+	if hidden != 0 || own {
+		t.Fatalf("скрыто тестов канала: %d; своё задание включено: %v", hidden, own)
+	}
+}

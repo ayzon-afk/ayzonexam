@@ -218,6 +218,7 @@ func New(d Deps) *Server {
 	adm("GET /api/admin/tests", s.adminTests)
 	adm("POST /api/admin/tests", s.adminTestSave)
 	adm("POST /api/admin/tests/import", s.adminTestImport)
+	adm("POST /api/admin/tests/show-channel", s.adminTestsShowChannel)
 	adm("GET /api/admin/tests/{id}", s.adminTest)
 	adm("PUT /api/admin/tests/{id}", s.adminTestSave)
 	adm("POST /api/admin/tests/{id}/audio", s.adminTestAudio)
