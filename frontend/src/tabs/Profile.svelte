@@ -2,6 +2,7 @@
   import { onMount } from 'svelte'
   import BandPicker from '../components/BandPicker.svelte'
   import Chart from '../components/Chart.svelte'
+  import StreakCard from '../components/StreakCard.svelte'
   import CityPicker from '../components/CityPicker.svelte'
   import { api, ApiError, type Me, type Stats } from '../lib/api'
   import type { City } from '../lib/cities'
@@ -159,6 +160,8 @@
   {/if}
   <button class="more" onclick={() => go({ s: 'history' })}>{t('history.title')} ›</button>
 </section>
+
+<StreakCard />
 
 <section class="card">
   <h2>{t('profile.badges')}</h2>

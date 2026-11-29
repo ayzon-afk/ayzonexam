@@ -2,6 +2,8 @@
   import { onMount } from 'svelte'
   import Avatar from '../components/Avatar.svelte'
   import Countdown from '../components/Countdown.svelte'
+  import DrillCard from '../components/DrillCard.svelte'
+  import WordCard from '../components/WordCard.svelte'
   import Icon, { type IconName } from '../components/Icon.svelte'
   import NewsList from '../components/NewsList.svelte'
   import { api, type Me, type Post, type Stats, type Winner } from '../lib/api'
@@ -79,6 +81,10 @@
     </span>
   </p>
 </div>
+
+<DrillCard />
+
+<WordCard />
 
 <button class="card tour" onclick={() => go({ s: 'tournament' })}>
   <span class="kicker">{t('tour.title')}</span>

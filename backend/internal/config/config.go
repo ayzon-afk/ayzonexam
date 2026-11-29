@@ -52,6 +52,8 @@ type Config struct {
 	PayCard     string  // PAY_CARD: номер карты для переводов; пусто — оплата недоступна
 	PayCardName string  // PAY_CARD_NAME: получатель
 	Free        bool    // FREE: всё бесплатно (по умолчанию; FREE=0 — платно по SPEC, «Деньги»)
+	// STREAK_FREEZE=1: заморозка серии дней — заготовка платной функции, по умолчанию выключена.
+	StreakFreeze bool
 }
 
 // DefaultTTSModel — модель озвучки сценариев Listening, если GEMINI_TTS_MODEL не задан.
@@ -75,6 +77,7 @@ func FromEnv() (Config, error) {
 		PayCard:        strings.TrimSpace(os.Getenv("PAY_CARD")),
 		PayCardName:    strings.TrimSpace(os.Getenv("PAY_CARD_NAME")),
 		Free:           os.Getenv("FREE") != "0",
+		StreakFreeze:   os.Getenv("STREAK_FREEZE") == "1",
 	}
 	c.GeminiTTSModel = env("GEMINI_TTS_MODEL", DefaultTTSModel)
 	for _, f := range strings.Split(os.Getenv("ADMIN_IDS"), ",") {

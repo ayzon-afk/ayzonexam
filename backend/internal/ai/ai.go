@@ -57,6 +57,8 @@ type Checker interface {
 	GradeSpeaking(ctx context.Context, req SpeakingRequest) (SpeakingResult, error)
 	// Speak озвучивает сценарий Listening («Имя: реплика» по строкам) и отдаёт WAV.
 	Speak(ctx context.Context, script string) ([]byte, error)
+	// SpeakPhrase произносит короткую разговорную фразу американским голосом («Как говорят американцы»).
+	SpeakPhrase(ctx context.Context, phrase string) ([]byte, error)
 	Model() string
 }
 

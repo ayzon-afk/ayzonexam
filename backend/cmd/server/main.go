@@ -76,6 +76,7 @@ func run(log *slog.Logger) error {
 		PayCard:           cfg.PayCard,
 		PayCardName:       cfg.PayCardName,
 		Free:              cfg.Free,
+		StreakFreeze:      cfg.StreakFreeze,
 		Log:               log,
 	}
 	queue := &writing.Queue{Store: store, AI: checker, Log: log, Workers: cfg.WritingWorkers, Now: time.Now}
@@ -120,7 +121,7 @@ func run(log *slog.Logger) error {
 	}
 
 	if b != nil {
-		go app.RunDaily(ctx) // вопрос дня в 9:00 по Ташкенту (DECISIONS 2026-11-24)
+		go app.RunDaily(ctx) // вопрос дня в 9:00 и напоминание о заданиях в 20:00 по Ташкенту (DECISIONS 2026-11-24, 2026-11-29)
 	}
 	queueDone := make(chan struct{})
 	go func() { queue.Run(ctx); close(queueDone) }()

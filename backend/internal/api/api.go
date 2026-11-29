@@ -20,10 +20,12 @@ import (
 
 	"ayzonexam/internal/ai"
 	"ayzonexam/internal/billing"
+	"ayzonexam/internal/drill"
 	"ayzonexam/internal/exam"
 	"ayzonexam/internal/level"
 	"ayzonexam/internal/news"
 	"ayzonexam/internal/rating"
+	"ayzonexam/internal/slang"
 	"ayzonexam/internal/social"
 	"ayzonexam/internal/speaking"
 	"ayzonexam/internal/support"
@@ -54,6 +56,7 @@ type Deps struct {
 	PayCard           string       // номер карты для переводов; пусто — оплата недоступна
 	PayCardName       string       // получатель
 	Free              bool         // всё бесплатно: у всех Premium, оплаты и тарифы скрыты (billing.FreeAccess)
+	StreakFreeze      bool         // заморозка серии дней (заготовка платной функции, DECISIONS 2026-11-29)
 	Log               *slog.Logger
 	Now               func() time.Time // nil — time.Now
 }
@@ -72,6 +75,8 @@ type server struct {
 	support  *support.Store
 	speaking *speaking.Store
 	level    *level.Store
+	drill    *drill.Store
+	slang    *slang.Store
 	leads    leadLimiter
 }
 
@@ -100,7 +105,7 @@ func New(d Deps) *Server {
 	}
 	s := &server{Deps: d, exam: exam.NewStore(d.DB), rating: rating.NewStore(d.DB), billing: billing.NewStore(d.DB),
 		social: social.NewStore(d.DB), news: news.NewStore(d.DB), support: support.NewStore(d.DB), speaking: speaking.NewStore(d.DB),
-		level: level.NewStore(d.DB)}
+		level: level.NewStore(d.DB), drill: drill.NewStore(d.DB), slang: slang.NewStore(d.DB)}
 	mux := http.NewServeMux()
 	mux.HandleFunc("GET /api/health", func(w http.ResponseWriter, _ *http.Request) {
 		writeJSON(w, http.StatusOK, map[string]bool{"ok": true})
@@ -184,6 +189,17 @@ func New(d Deps) *Server {
 	a("GET /api/news/{id}", s.getPost)
 	a("GET /api/support", s.mySupport)
 	a("POST /api/support", s.writeSupport)
+
+	a("GET /api/drill", s.getDrill)
+	a("POST /api/drill/{pos}/answer", s.answerDrill)
+	a("GET /api/drill/summary", s.drillSummary)
+	a("GET /api/drill/streak", s.drillStreak)
+	a("PUT /api/drill/remind", s.drillRemind)
+	a("GET /api/slang", s.listSlang)
+	a("GET /api/slang/word", s.slangWord)
+	a("GET /api/slang/{id}", s.getSlang)
+	a("GET /api/slang/{id}/audio", s.slangAudio)
+	a("POST /api/slang/{id}/learn", s.learnSlang)
 
 	a("GET /api/speaking", s.getSpeaking)
 	a("POST /api/speaking", s.createSpeaking)

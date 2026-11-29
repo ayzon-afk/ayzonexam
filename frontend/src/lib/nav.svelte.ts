@@ -27,6 +27,9 @@ export type Route =
   | { s: 'attempt'; id: number }
   | { s: 'level' }
   | { s: 'speaking' }
+  | { s: 'drill' }
+  | { s: 'slang' }
+  | { s: 'slangCard'; id: number }
   | { s: 'speakingCheck'; id: number }
   | { s: 'mock' }
   | { s: 'mockWriting'; id: number }
@@ -108,6 +111,10 @@ export function routeFromOpen(open: string): { tab: Tab; route?: Route } | null 
       return num ? { tab: 'exams', route: { s: 'report', id } } : { tab: 'exams', route: { s: 'mock' } }
     case 'speaking':
       return num ? { tab: 'exams', route: { s: 'speakingCheck', id } } : { tab: 'exams', route: { s: 'speaking' } }
+    case 'slang':
+      return num ? { tab: 'home', route: { s: 'slangCard', id } } : { tab: 'home', route: { s: 'slang' } }
+    case 'drill':
+      return { tab: 'home', route: { s: 'drill' } }
     case 'duel':
     case 'd':
       return rest ? { tab: 'rating', route: { s: 'duel', code: rest } } : { tab: 'rating', route: { s: 'duel' } }

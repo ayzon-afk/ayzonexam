@@ -34,6 +34,10 @@ func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 		s.dailyCallback(ctx, c)
 		return true
 	}
+	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "dr:") {
+		s.remindCallback(ctx, c)
+		return true
+	}
 	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "sp:") {
 		s.speakingCallback(ctx, c)
 		return true
@@ -71,6 +75,12 @@ func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 			s.Log.Error("вопрос дня: база", "err", err)
 		}
 		s.say(ctx, usr.TelegramID, usr.Lang, "daily.on", nil, "-")
+		return true
+	case text == "/remind":
+		if err := s.drill.SetRemind(ctx, usr.ID, true); err != nil {
+			s.Log.Error("напоминания: база", "err", err)
+		}
+		s.say(ctx, usr.TelegramID, usr.Lang, "remind.on", nil, "-")
 		return true
 	case text == "/speaking":
 		s.speakingPick(ctx, usr)

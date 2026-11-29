@@ -77,6 +77,42 @@ func (g *Gemini) Speak(ctx context.Context, script string) ([]byte, error) {
 	return WAV(pcm, ttsRate), nil
 }
 
+// phraseVoice — голос для фраз «Как говорят американцы»: живой, молодой.
+const phraseVoice = "Puck"
+
+// SpeakPhrase — фраза, как её сказал бы молодой американец в разговоре; WAV, как Speak.
+func (g *Gemini) SpeakPhrase(ctx context.Context, phrase string) ([]byte, error) {
+	phrase = strings.TrimSpace(phrase)
+	if phrase == "" {
+		return nil, errors.New("пустая фраза")
+	}
+	c, err := g.call(ctx, g.TTSModel, generateRequest{
+		Contents: []content{{Role: "user", Parts: []part{{Text: "Say this casually, like a young American in a friendly conversation, with a natural General American accent:\n\n" + phrase}}}},
+		GenerationConfig: map[string]any{
+			"responseModalities": []string{"AUDIO"},
+			"speechConfig":       map[string]any{"voiceConfig": map[string]any{"prebuiltVoiceConfig": map[string]string{"voiceName": phraseVoice}}},
+		},
+	})
+	if err != nil {
+		return nil, err
+	}
+	var pcm []byte
+	for _, p := range c.Parts {
+		if p.InlineData == nil {
+			continue
+		}
+		d, err := base64.StdEncoding.DecodeString(p.InlineData.Data)
+		if err != nil {
+			return nil, errors.New("gemini: аудио не base64")
+		}
+		pcm = append(pcm, d...)
+	}
+	if len(pcm) == 0 {
+		return nil, errors.New("gemini: в ответе нет аудио")
+	}
+	return WAV(pcm, ttsRate), nil
+}
+
 // WAV оборачивает PCM 16 бит моно в заголовок WAV.
 func WAV(pcm []byte, rate int) []byte {
 	var b bytes.Buffer
@@ -95,6 +131,11 @@ func WAV(pcm []byte, rate int) []byte {
 	w(uint32(len(pcm)))
 	b.Write(pcm)
 	return b.Bytes()
+}
+
+// SpeakPhrase в заглушке — секунда тишины.
+func (Fake) SpeakPhrase(context.Context, string) ([]byte, error) {
+	return WAV(make([]byte, ttsRate*2), ttsRate), nil
 }
 
 // Fake — тишина нужной длины: секунда на строку сценария.

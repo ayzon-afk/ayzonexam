@@ -15,7 +15,8 @@ import (
 )
 
 // Вопрос дня (хакатон, DECISIONS 2026-11-24): в 9:00 по Ташкенту бот шлёт вопрос из банка теста уровня всем,
-// кто прошёл онбординг и не отключил; ответ — кнопкой, засчитывается первый.
+// кто прошёл онбординг и не отключил; ответ — кнопкой, засчитывается первый. В том же сообщении — утреннее
+// напоминание о заданиях дня (remind.go); кто выключил вопрос, но не напоминания, получает только его.
 
 const dailyHour = 9
 
@@ -84,6 +85,9 @@ func (s *server) RunDaily(ctx context.Context) {
 		if err := s.SendDaily(ctx); err != nil {
 			s.Log.Error("вопрос дня не разослан", "err", err)
 		}
+		if err := s.SendEvening(ctx); err != nil {
+			s.Log.Error("напоминание о заданиях не разослано", "err", err)
+		}
 		select {
 		case <-ctx.Done():
 			return
@@ -112,19 +116,20 @@ func (s *server) SendDaily(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	rows, err := s.DB.Query(ctx, `SELECT telegram_id, lang FROM users
-		WHERE daily_q AND onboarded_at IS NOT NULL AND blocked_at IS NULL ORDER BY id`)
+	rows, err := s.DB.Query(ctx, `SELECT id, telegram_id, lang, daily_q, drill_remind FROM users
+		WHERE (daily_q OR drill_remind) AND onboarded_at IS NOT NULL AND blocked_at IS NULL ORDER BY id`)
 	if err != nil {
 		return err
 	}
 	type to struct {
-		tg   int64
-		lang string
+		id, tg        int64
+		lang          string
+		daily, remind bool
 	}
 	var list []to
 	for rows.Next() {
 		var r to
-		if err := rows.Scan(&r.tg, &r.lang); err != nil {
+		if err := rows.Scan(&r.id, &r.tg, &r.lang, &r.daily, &r.remind); err != nil {
 			rows.Close()
 			return err
 		}
@@ -140,12 +145,32 @@ func (s *server) SendDaily(ctx context.Context) error {
 		return err // другой экземпляр сервера успел первым
 	}
 	sent := 0
+	words := map[string]string{} // «Слово дня» на языке ученика — один запрос на язык
 	for _, r := range list {
 		if ctx.Err() != nil {
 			break
 		}
+		// Одно утреннее сообщение: вопрос дня и под ним напоминание о заданиях — или что-то одно.
+		var text string
+		var buttons [][]bot.Button
+		switch {
+		case r.daily && r.remind:
+			b := dailyButtons(day, q, r.lang)
+			text = bot.T(r.lang, "daily.q") + "\n\n" + q.Q + "\n\n" + s.morningLine(ctx, r.id, r.lang)
+			buttons = append(b[:len(b)-1:len(b)-1], drillButtons(r.lang)[0], b[len(b)-1])
+		case r.daily:
+			text, buttons = bot.T(r.lang, "daily.q")+"\n\n"+q.Q, dailyButtons(day, q, r.lang)
+		default:
+			text, buttons = s.morningLine(ctx, r.id, r.lang), drillButtons(r.lang)
+		}
+		if words[r.lang] == "" {
+			words[r.lang] = s.wordLine(ctx, r.lang)
+		}
+		if words[r.lang] != "" {
+			text += "\n\n" + words[r.lang]
+		}
 		// Кто не нажимал /start, тому Telegram писать не даёт — это не ошибка рассылки.
-		if _, err := s.Msg.Send(ctx, r.tg, bot.T(r.lang, "daily.q")+"\n\n"+q.Q, dailyButtons(day, q, r.lang)); err == nil {
+		if _, err := s.Msg.Send(ctx, r.tg, text, buttons); err == nil {
 			sent++
 		}
 		time.Sleep(50 * time.Millisecond) // Telegram: не больше ~30 сообщений в секунду

@@ -259,7 +259,73 @@ const charts = {
   106: { type: 'process', title: 'How bricks are made', steps: ['Clay is dug from the ground by a large digger', 'The clay is placed on a metal grid and broken into small pieces', 'Sand and water are added and the mixture is shaped in moulds or cut by a wire cutter', 'The bricks are heated in a kiln at 200–1300 °C', 'The finished bricks are packaged and delivered to building sites'] },
 }
 
+// Тренажёр «Мои ошибки»: «drilled» — все задания дня сделаны (итог), остальные — ни одного.
+const drillTasks = [
+  { pos: 1, source: 'writing', topic: 'agreement', kind: 'fix', text: 'In nowadays the technology are developing very fast and many people cannot imagine their lives without smartphones', wrong: '', options: [] },
+  { pos: 2, source: 'speaking', topic: 'prepositions', kind: 'choice', text: '', wrong: 'We arrived to Tashkent at night.', options: ['We arrived in Tashkent at night.', 'We arrived to Tashkent at night.', 'We arrived on Tashkent at night.', 'We arrived at Tashkent at night.'] },
+  { pos: 3, source: 'bank', topic: 'plurals', kind: 'gap', text: 'It is one of the best ____ in the world.', wrong: 'It is one of the best city in the world.', options: [] },
+  { pos: 4, source: 'bank', topic: 'word_order', kind: 'fix', text: 'Can you tell me where is the station?', wrong: '', options: [] },
+  { pos: 5, source: 'writing', topic: 'articles', kind: 'choice', text: '', wrong: 'She is best student in our class.', options: ['She is the best student in our class.', 'She is best student in our class.', 'She is a best student in our class.'] },
+  { pos: 6, source: 'slang', topic: 'slang', kind: 'choice', text: 'what are you up to?', wrong: '', options: ['чем занят?', 'с меня хватит', 'давай в другой раз', 'отличная сделка, очень дёшево и выгодно'] },
+]
+// «bonus» — 5 заданий сделаны, осталось бонусное.
+const drillDay = (p) => {
+  const done = p === 'drilled'
+  const tasks = drillTasks.map((x, i) => {
+    const d = done || (p === 'bonus' && x.pos <= 5)
+    return { ...x, given: d ? 'x' : null, correct: d ? i !== 3 : null, answer: d ? 'x' : null, why: d ? 'x' : null }
+  })
+  return { day: '2026-11-25', total: 5, done: done ? 5 : 0, right: done ? 4 : 0, tasks, streak: streak(p) }
+}
+// Серия: у «drilled» день засчитан, у остальных — ещё нет; «frozen» — включена заморозка, вчера закрыт ею.
+const streak = (p) => ({ days: p === 'drilled' ? 12 : 11, today: p === 'drilled', remind: p !== 'frozen', freeze: p === 'frozen', freezes: 2, used_freeze: p === 'frozen' })
+
+// «Как говорят американцы»: фразы разной длины, с пометками сленг / разговорное и «можно на Speaking».
+const slangItems = [
+  { id: 1, phrase: 'no cap', kind: 'slang', level: 'B2', topic: 'agree', speaking: false, meaning: 'без шуток, реально' },
+  { id: 2, phrase: 'to be honest', kind: 'colloquial', level: 'A2', topic: 'fillers', speaking: true, meaning: 'честно говоря' },
+  { id: 3, phrase: 'what are you up to?', kind: 'colloquial', level: 'B1', topic: 'plans', speaking: false, meaning: 'чем занят? что делаешь в выходные и какие у тебя планы' },
+  { id: 4, phrase: "what's the deal with", kind: 'colloquial', level: 'B2', topic: 'everyday', speaking: false, meaning: 'что там с…?' },
+  { id: 5, phrase: 'kinda', kind: 'colloquial', level: 'A2', topic: 'fillers', speaking: true, meaning: 'вроде, немного' },
+  { id: 6, phrase: "I'm down", kind: 'slang', level: 'B1', topic: 'agree', speaking: false, meaning: 'я в деле, я за' },
+]
+const slangCard = {
+  ...slangItems[1],
+  translations: { ru: 'честно говоря', uz: 'rostini aytsam, ochig‘ini aytganda', en: 'honestly' },
+  usage: 'Перед искренним мнением — звучит естественно и в разговоре, и на Speaking',
+  dialog: 'A: Do you like jazz?\nB: To be honest, not really. I prefer hip-hop and old-school R&B from the nineties.',
+  status: '',
+}
+
 export const routes = {
+  'GET /api/slang': { phrases: slangItems, word: slangItems[0] },
+  'GET /api/slang/word': slangItems[0],
+  'GET /api/slang/:id': slangCard,
+  'POST /api/slang/:id/learn': { ...slangCard, status: 'learning' },
+  'GET /api/slang/:id/audio': 503,
+  'GET /api/drill': (p) => drillDay(p),
+  'POST /api/drill/:pos/answer': {
+    correct: false,
+    answer: 'Nowadays, technology is developing very fast and many people cannot imagine their lives without smartphones',
+    why: 'Подлежащее technology — в единственном числе, поэтому is; перед nowadays предлог не нужен.',
+    learned: false,
+    total: 5,
+    done: 1,
+    right: 0,
+    streak: streak('student'),
+  },
+  'GET /api/drill/streak': (p) => streak(p),
+  'PUT /api/drill/remind': (p) => ({ ...streak(p), remind: false }),
+  'GET /api/drill/summary': (p) => ({
+    today: drillDay(p),
+    learned: 7,
+    topics: [
+      { topic: 'agreement', active: 4, learned: 2, recent: 3, before: 5, change: -40 },
+      { topic: 'plurals', active: 3, learned: 1, recent: 4, before: 2, change: 100 },
+      { topic: 'articles', active: 2, learned: 4, recent: 2, before: 2, change: 0 },
+      { topic: 'word_order', active: 1, learned: 0, recent: 1, before: 0, change: null },
+    ],
+  }),
   'GET /api/info': { bot: 'humostartup_bot' },
   'GET /api/me': (p) => me(p),
   'PATCH /api/me': (p) => me(p),

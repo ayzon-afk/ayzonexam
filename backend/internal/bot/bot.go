@@ -112,7 +112,8 @@ func (b *Bot) Setup(ctx context.Context, webhookURL, secret string) error {
 	}
 	for _, lang := range []string{"", "ru", "en"} {
 		cmds := []map[string]string{{"command": "start", "description": T(lang, "cmd.start")}, {"command": "help", "description": T(lang, "cmd.help")},
-			{"command": "daily", "description": T(lang, "cmd.daily")}, {"command": "speaking", "description": T(lang, "cmd.speaking")}}
+			{"command": "daily", "description": T(lang, "cmd.daily")}, {"command": "speaking", "description": T(lang, "cmd.speaking")},
+			{"command": "remind", "description": T(lang, "cmd.remind")}}
 		p := map[string]any{"commands": cmds}
 		if lang != "" {
 			p["language_code"] = lang

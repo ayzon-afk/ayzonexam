@@ -71,6 +71,35 @@ export type Check = CheckSummary & {
   finished_at: string | null
 }
 
+// Тренажёр «Мои ошибки» (DECISIONS 2026-11-29): ответ и пояснение приходят только после ответа ученика.
+export type DrillTopic = 'slang' | 'agreement' | 'tenses' | 'articles' | 'prepositions' | 'plurals' | 'word_order' | 'linking' | 'spelling' | 'vocabulary' | 'punctuation'
+export type DrillTask = {
+  pos: number
+  source: 'writing' | 'speaking' | 'bank' | 'slang' // slang — бонусное 6-е задание: фраза «Как говорят американцы»
+  topic: DrillTopic
+  kind: 'fix' | 'choice' | 'gap'
+  text: string // fix — фраза с ошибкой; gap — с «____»
+  wrong: string // gap и choice — как было
+  options: string[]
+  given: string | null
+  correct: boolean | null
+  answer: string | null
+  why: string | null
+}
+export type DrillDay = { day: string; total: number; done: number; right: number; tasks: DrillTask[] }
+// Серия дней: день засчитан, когда сделаны все задания. freeze — заморозка включена на сервере (пока выключена).
+export type DrillStreak = { days: number; today: boolean; remind: boolean; freeze: boolean; freezes: number; used_freeze: boolean }
+export type DrillToday = DrillDay & { streak: DrillStreak }
+export type DrillResult = { correct: boolean; answer: string; why: string; learned: boolean; total: number; done: number; right: number; streak: DrillStreak }
+// change — изменение ошибок на одну проверку за 2 недели в процентах (−40 — на 40% меньше); null — не с чем сравнить.
+export type DrillTopicStat = { topic: DrillTopic; active: number; learned: number; recent: number; before: number; change: number | null }
+export type DrillSummary = { today: DrillDay; learned: number; topics: DrillTopicStat[] }
+
+// «Как говорят американцы»: перевод в списке — на языке ученика; в карточке — ru и uz всегда.
+export type SlangTopic = 'greetings' | 'fillers' | 'reactions' | 'agree' | 'feelings' | 'plans' | 'people' | 'everyday'
+export type SlangItem = { id: number; phrase: string; kind: 'slang' | 'colloquial'; level: 'A2' | 'B1' | 'B2'; topic: SlangTopic; speaking: boolean; meaning: string }
+export type SlangCard = SlangItem & { translations: Record<'ru' | 'uz' | 'en', string>; usage: string; dialog: string; status: '' | 'learning' | 'learned' }
+
 export type Quota = { used: number; limit: number; period: 'day' | 'week'; bonus: number; free?: boolean }
 export type History = Quota & { checks: CheckSummary[] }
 
@@ -441,6 +470,18 @@ export const api = {
   },
   speakingCheck: (id: number) => get<SpeakingCheck>(`/api/speaking/${id}`),
   speakViaBot: (questionId: number) => post<void>('/api/speaking/bot', { question_id: questionId }),
+
+  drill: () => get<DrillToday>('/api/drill'),
+  drillStreak: () => get<DrillStreak>('/api/drill/streak'),
+  drillRemind: (on: boolean) => request<DrillStreak>('PUT', '/api/drill/remind', { on }),
+  drillAnswer: (pos: number, answer: string) => post<DrillResult>(`/api/drill/${pos}/answer`, { answer }),
+  drillSummary: () => get<DrillSummary>('/api/drill/summary'),
+
+  slang: () => get<{ phrases: SlangItem[]; word: SlangItem | null }>('/api/slang'),
+  slangWord: () => get<SlangItem>('/api/slang/word'),
+  slangCard: (id: number) => get<SlangCard>(`/api/slang/${id}`),
+  slangAudio: (id: number) => get<{ url: string }>(`/api/slang/${id}/audio`),
+  slangLearn: (id: number) => post<SlangCard>(`/api/slang/${id}/learn`),
 
   payLink: () => get<{ path: string }>('/api/pay/link'),
 }
