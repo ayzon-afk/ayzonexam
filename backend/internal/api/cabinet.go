@@ -119,6 +119,7 @@ func (s *server) getCabinet(w http.ResponseWriter, r *http.Request, u users.User
 			return
 		}
 		out["pay"] = map[string]any{"card": s.PayCard, "holder": s.PayCardName, "code": billing.CenterPayCode(cid), "pending": order}
+		out["free"] = s.Free // всё бесплатно: кабинет без тарифа и продления
 	} else {
 		// Учителю — без денег: тариф и оплаты видит аккаунт центра.
 		c.Seats, c.PaidUntil = 0, nil

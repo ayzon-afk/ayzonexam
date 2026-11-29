@@ -36,7 +36,7 @@
   onMount(load)
 </script>
 
-<Head title={t('friends.title')} sub={t('premium.bonus')} demo={false} />
+<Head title={t('friends.title')} sub={t(me.plan?.free ? 'premium.bonusFree' : 'premium.bonus')} demo={false} />
 
 <button class="btn" onclick={invite}>{t('premium.invite')}</button>
 {#if note}<p class="hint">{note}</p>{/if}

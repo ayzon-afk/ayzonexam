@@ -138,7 +138,9 @@
   <section class="card stack">
     <h2>{t('mock.new')}</h2>
     <p class="hint">
-      {#if quota.premium}
+      {#if quota.free}
+        {t('mock.unlimited')}
+      {:else if quota.premium}
         {t('mock.quota', { n: Math.max(quota.limit - quota.used, 0), limit: quota.limit })}
       {:else}
         {t('mock.free')}

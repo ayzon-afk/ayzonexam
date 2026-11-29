@@ -166,11 +166,15 @@ func (s *Server) botVoice(ctx context.Context, u users.User, m *bot.Message) {
 	if mime == "" {
 		mime = "audio/ogg"
 	}
-	quota := billing.SpeakingQuota(billing.Of(u, s.Now()), s.Now())
+	quota := billing.SpeakingQuota(s.access(u), s.Now())
 	_, err = s.speaking.Create(ctx, speaking.NewCheck{UserID: u.ID, Source: "bot", Questions: []ai.SpeakingQuestion{q},
 		Audio: []ai.Audio{{MIME: mime, Data: data}}, Seconds: f.Duration, Lang: u.Lang}, quota.Limit, quota.Since, s.Now())
 	if errors.Is(err, speaking.ErrLimit) {
-		s.say(ctx, u.TelegramID, u.Lang, "speaking.limit", nil, "premium")
+		if s.Free {
+			s.say(ctx, u.TelegramID, u.Lang, "speaking.limitFree", map[string]string{"n": strconv.Itoa(quota.Limit)}, "-")
+		} else {
+			s.say(ctx, u.TelegramID, u.Lang, "speaking.limit", nil, "premium")
+		}
 		return
 	}
 	if err != nil {

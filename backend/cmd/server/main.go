@@ -75,6 +75,7 @@ func run(log *slog.Logger) error {
 		Admins:            cfg.Admins,
 		PayCard:           cfg.PayCard,
 		PayCardName:       cfg.PayCardName,
+		Free:              cfg.Free,
 		Log:               log,
 	}
 	queue := &writing.Queue{Store: store, AI: checker, Log: log, Workers: cfg.WritingWorkers, Now: time.Now}

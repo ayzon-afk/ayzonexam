@@ -53,6 +53,7 @@ type Deps struct {
 	Admins            []int64      // Telegram id владельца и помощников — вход в админку
 	PayCard           string       // номер карты для переводов; пусто — оплата недоступна
 	PayCardName       string       // получатель
+	Free              bool         // всё бесплатно: у всех Premium, оплаты и тарифы скрыты (billing.FreeAccess)
 	Log               *slog.Logger
 	Now               func() time.Time // nil — time.Now
 }

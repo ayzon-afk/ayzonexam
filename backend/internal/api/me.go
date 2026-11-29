@@ -45,6 +45,14 @@ func (s *server) say(ctx context.Context, tgID int64, lang, key string, args map
 
 func (s *server) isAdmin(u users.User) bool { return slices.Contains(s.Admins, u.TelegramID) }
 
+// access — доступ ученика: когда всё бесплатно — Premium у всех, иначе по оплатам и центру.
+func (s *server) access(u users.User) billing.Access {
+	if s.Free {
+		return billing.FreeAccess
+	}
+	return billing.Of(u, s.Now())
+}
+
 // planView — тариф ученика: Premium, лимиты, цены. Цены одинаковые везде (SPEC, «Деньги»).
 type planView struct {
 	Premium       bool           `json:"premium"`
@@ -56,13 +64,14 @@ type planView struct {
 	MockCredits   int            `json:"mock_credits"`
 	Bonus         int            `json:"bonus"`
 	Prices        map[string]int `json:"prices"`
+	Free          bool           `json:"free"` // всё бесплатно: интерфейс не показывает Premium, цены и оплату
 }
 
 // fillMe дополняет профиль тарифом и кодом приглашения друзей.
 func (s *server) fillMe(r *http.Request, u users.User, v *meView) error {
 	ctx := r.Context()
 	now := s.Now()
-	a := billing.Of(u, now)
+	a := s.access(u)
 	pending, err := s.billing.Pending(ctx, u.ID)
 	if err != nil {
 		return err
@@ -74,7 +83,7 @@ func (s *server) fillMe(r *http.Request, u users.User, v *meView) error {
 	p := &planView{Premium: a.Premium, Until: a.Until, Source: a.Source, Pending: pending != nil, Rejected: u.PayTrust == "rejected",
 		DiscountUntil: billing.DiscountUntil(u, paid, now), MockCredits: u.MockCredits, Bonus: u.BonusChecks,
 		Prices: map[string]int{"month": billing.PriceMonth, "month_discount": billing.PriceMonthDiscount,
-			"quarter": billing.PriceQuarter, "mock": billing.PriceMock}}
+			"quarter": billing.PriceQuarter, "mock": billing.PriceMock}, Free: s.Free}
 	v.Plan = p
 	code, err := s.social.InviteCode(ctx, u)
 	v.Invite = code

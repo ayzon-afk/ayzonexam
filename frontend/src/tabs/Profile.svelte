@@ -188,13 +188,15 @@
       </button>
     </li>
   {/if}
-  <li>
-    <button class="row" onclick={() => go({ s: 'premium' })}>
-      <span class="grow">Premium</span>
-      <span class="hint">{me.plan?.premium && me.plan.until ? t('premium.until', { date: fmtDate(me.plan.until) }) : t('premium.off')}</span>
-      <span class="chev" aria-hidden="true">›</span>
-    </button>
-  </li>
+  {#if !me.plan?.free}
+    <li>
+      <button class="row" onclick={() => go({ s: 'premium' })}>
+        <span class="grow">Premium</span>
+        <span class="hint">{me.plan?.premium && me.plan.until ? t('premium.until', { date: fmtDate(me.plan.until) }) : t('premium.off')}</span>
+        <span class="chev" aria-hidden="true">›</span>
+      </button>
+    </li>
+  {/if}
   <li>
     <button class="row" onclick={() => go({ s: 'friends' })}>
       <span class="grow">{t('profile.friends')}</span>

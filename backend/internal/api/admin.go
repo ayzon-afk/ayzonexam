@@ -167,7 +167,7 @@ func (s *server) adminUser(w http.ResponseWriter, r *http.Request, _ users.User)
 		"premium_until": u.PremiumUntil, "pay_trust": u.PayTrust, "mock_credits": u.MockCredits, "bonus_checks": u.BonusChecks,
 		"blocked_at": u.BlockedAt, "center_id": u.CenterID, "center_status": u.CenterStatus, "center_role": u.CenterRole,
 		"verified_teacher": u.VerifiedTeacher, "city": u.City, "current": cur,
-	}, "plan": billing.Of(u, s.Now())}
+	}, "plan": s.access(u)}
 	for key, sql := range map[string]string{
 		"attempts": `SELECT a.id, a.kind, t.title, a.band, a.ranked, a.leaves, a.finished_at FROM attempts a JOIN tests t ON t.id = a.test_id
 			WHERE a.user_id = $1 AND a.finished_at IS NOT NULL ORDER BY a.finished_at DESC LIMIT 20`,

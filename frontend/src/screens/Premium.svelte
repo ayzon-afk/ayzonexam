@@ -33,6 +33,9 @@
 
 <Head title="Premium" sub={t('premium.lead')} demo={false} />
 
+{#if plan?.free}
+  <p class="card">{t('free.all')}</p>
+{:else}
 {#if plan}
   <section class="card stack status">
     {#if plan.premium && plan.until}
@@ -81,6 +84,7 @@
   {#if error}<p class="error">{t('app.error')}</p>{/if}
 {/if}
 <p class="hint">{t('premium.center')}</p>
+{/if}
 
 <div class="sect"><h2>{t('profile.friends')}</h2></div>
 <button class="card row" onclick={() => go({ s: 'friends' })}>

@@ -63,12 +63,13 @@ type speakQuota struct {
 	Limit  int    `json:"limit"`
 	Period string `json:"period"`
 	Bonus  int    `json:"bonus"`
+	Free   bool   `json:"free"` // всё бесплатно: на лимите — не звать в Premium
 }
 
 func (s *server) speakQuota(ctx context.Context, u users.User) (speakQuota, billing.Quota, error) {
-	q := billing.SpeakingQuota(billing.Of(u, s.Now()), s.Now())
+	q := billing.SpeakingQuota(s.access(u), s.Now())
 	used, err := s.speaking.Used(ctx, u.ID, q.Since)
-	return speakQuota{used, q.Limit, q.Period, u.BonusChecks}, q, err
+	return speakQuota{used, q.Limit, q.Period, u.BonusChecks, s.Free}, q, err
 }
 
 // getSpeaking — вопросы для практики (по одному на часть), история и лимит.

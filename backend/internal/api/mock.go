@@ -233,6 +233,7 @@ func (s *server) fillReport(ctx context.Context, u users.User, m exam.Mock, v *m
 
 // mockQuota — сколько mock доступно в этом месяце: по Premium и купленные.
 type mockQuota struct {
+	Free    bool `json:"free"` // всё бесплатно: mock без ограничения
 	Premium bool `json:"premium"`
 	Used    int  `json:"used"`
 	Limit   int  `json:"limit"`
@@ -241,10 +242,10 @@ type mockQuota struct {
 
 func (s *server) quotaMock(ctx context.Context, u users.User) (mockQuota, error) {
 	now := s.Now()
-	a := billing.Of(u, now)
+	a := s.access(u)
 	q := billing.MockQuota(a, now)
 	used, err := s.billing.UsedMocks(ctx, u.ID, q.Since)
-	return mockQuota{Premium: a.Premium, Used: used, Limit: q.Limit, Credits: u.MockCredits}, err
+	return mockQuota{Free: s.Free, Premium: a.Premium, Used: used, Limit: q.Limit, Credits: u.MockCredits}, err
 }
 
 type mockSummary struct {
@@ -284,7 +285,7 @@ func (s *server) getMocks(w http.ResponseWriter, r *http.Request, u users.User) 
 	writeJSON(w, http.StatusOK, map[string]any{"active": active, "past": past, "quota": q})
 }
 
-// createMock — новый mock: из двух в месяц по Premium, иначе — купленный; иначе 402.
+// createMock — новый mock: когда всё бесплатно — всегда; из двух в месяц по Premium, иначе — купленный; иначе 402.
 func (s *server) createMock(w http.ResponseWriter, r *http.Request, u users.User) {
 	ctx := r.Context()
 	q, err := s.quotaMock(ctx, u)
@@ -294,7 +295,7 @@ func (s *server) createMock(w http.ResponseWriter, r *http.Request, u users.User
 	}
 	paid := ""
 	switch {
-	case q.Premium && q.Used < q.Limit:
+	case q.Free, q.Premium && q.Used < q.Limit:
 		paid = "premium"
 	case u.MockCredits > 0:
 		paid = "credit"

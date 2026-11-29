@@ -220,7 +220,7 @@ func (s *server) createCheck(w http.ResponseWriter, r *http.Request, u users.Use
 		return
 	}
 
-	q := billing.WritingQuota(billing.Of(u, s.Now()), s.WritingDailyLimit, s.Now())
+	q := billing.WritingQuota(s.access(u), s.WritingDailyLimit, s.Now())
 	id, err := s.Writing.Create(r.Context(), c, q.Limit, q.Since, s.Now())
 	if errors.Is(err, writing.ErrDailyLimit) {
 		writeError(w, http.StatusTooManyRequests, "daily_limit")
@@ -275,7 +275,7 @@ func (s *server) listChecks(w http.ResponseWriter, r *http.Request, u users.User
 		s.fail(w, r, err)
 		return
 	}
-	q := billing.WritingQuota(billing.Of(u, s.Now()), s.WritingDailyLimit, s.Now())
+	q := billing.WritingQuota(s.access(u), s.WritingDailyLimit, s.Now())
 	used, err := s.Writing.Used(r.Context(), u.ID, q.Since)
 	if err != nil {
 		s.fail(w, r, err)
@@ -285,7 +285,7 @@ func (s *server) listChecks(w http.ResponseWriter, r *http.Request, u users.User
 	for _, c := range list {
 		out = append(out, toSummary(c))
 	}
-	writeJSON(w, http.StatusOK, map[string]any{"checks": out, "used": used, "limit": q.Limit, "period": q.Period, "bonus": u.BonusChecks})
+	writeJSON(w, http.StatusOK, map[string]any{"checks": out, "used": used, "limit": q.Limit, "period": q.Period, "bonus": u.BonusChecks, "free": s.Free})
 }
 
 func (s *server) getCheck(w http.ResponseWriter, r *http.Request, u users.User) {

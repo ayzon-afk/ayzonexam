@@ -17,6 +17,7 @@ import (
 	"time"
 
 	"ayzonexam/internal/ai"
+	"ayzonexam/internal/billing"
 	"ayzonexam/internal/bot"
 	"ayzonexam/internal/exam"
 	"ayzonexam/internal/speaking"
@@ -851,5 +852,30 @@ func TestMockViolations(t *testing.T) {
 	pool.QueryRow(t.Context(), `SELECT writing_ranked, speaking_ranked FROM mocks WHERE id = $1`, id).Scan(&wr, &sr)
 	if wr || !sr {
 		t.Fatalf("в рейтинге: Writing %v (3 нарушения — нет), Speaking %v (1 — да)", wr, sr)
+	}
+}
+
+// Всё бесплатно (FREE): у всех Premium без срока, mock без оплаты, AI — FreeAIDaily в день, без зова в Premium.
+func TestFreeMode(t *testing.T) {
+	h := newHandler(t, Deps{Free: true})
+	auth := initData(9504, "")
+	do(t, h, "GET", "/api/me", auth, "")
+	pool.Exec(t.Context(), `UPDATE users SET premium_until = '2026-01-01' WHERE telegram_id = 9504`)
+	me := do(t, h, "GET", "/api/me", auth, "")
+	plan, _ := me.body["plan"].(map[string]any)
+	if plan["free"] != true || plan["premium"] != true || plan["source"] != "free" {
+		t.Fatalf("тариф: %v", plan)
+	}
+	sp := do(t, h, "GET", "/api/speaking", auth, "")
+	q, _ := sp.body["quota"].(map[string]any)
+	if q["free"] != true || q["limit"] != float64(billing.FreeAIDaily) || q["period"] != "day" {
+		t.Fatalf("лимит Speaking: %v", q)
+	}
+	m := do(t, h, "GET", "/api/mock", auth, "")
+	if mq, _ := m.body["quota"].(map[string]any); mq["free"] != true {
+		t.Fatalf("лимит mock: %v", m.body["quota"])
+	}
+	if r := do(t, h, "POST", "/api/mock", auth, ""); r.code != 200 {
+		t.Fatalf("mock без Premium и покупки: %d %s", r.code, r.raw)
 	}
 }

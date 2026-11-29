@@ -124,7 +124,7 @@
     </section>
 
     <p class="hint">
-      {left > 0 ? t(quota.period === 'day' ? 'quota.day' : 'quota.week', { n: left, limit: quota.limit }) : t('speaking.limit')}
+      {left > 0 ? t(quota.period === 'day' ? 'quota.day' : 'quota.week', { n: left, limit: quota.limit }) : t(quota.free ? 'speaking.limitFree' : 'speaking.limit')}
       {#if quota.bonus > 0}· {t('quota.bonus', { n: quota.bonus })}{/if}
     </p>
 
@@ -143,7 +143,7 @@
     {/if}
     <button class="btn btn-plain" onclick={viaBot}>{t('speaking.viaBot')}</button>
     {#if note}<p class={note === 'speaking.botSent' ? 'hint' : 'error'}>{t(note)}</p>{/if}
-    {#if note === 'speaking.limit'}<button class="btn btn-plain" onclick={() => go({ s: 'premium' })}>{t('premium.go')}</button>{/if}
+    {#if note === 'speaking.limit' && !quota.free}<button class="btn btn-plain" onclick={() => go({ s: 'premium' })}>{t('premium.go')}</button>{/if}
   {/if}
 
   {#if history.length}

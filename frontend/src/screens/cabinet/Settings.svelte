@@ -113,6 +113,12 @@
 {#if note}<p class="ok" role="status">{note}</p>{/if}
 {#if error}<p class="error" role="alert">{error}</p>{/if}
 
+{#if data.free}
+  <section class="card">
+    <h2>{t('cab.plan')}</h2>
+    <p>{t('cab.free')}</p>
+  </section>
+{:else}
 <section class="card">
   <h2>{t('cab.plan')}</h2>
   <dl>
@@ -137,8 +143,9 @@
     </ul>
   {/if}
 </section>
+{/if}
 
-{#if data.pay}
+{#if data.pay && !data.free}
   <section class="card">
     <h2>{t('cab.renew')}</h2>
     {#if pending}

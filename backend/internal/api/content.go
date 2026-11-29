@@ -7,7 +7,6 @@ import (
 	"net/http"
 	"strconv"
 
-	"ayzonexam/internal/billing"
 	"ayzonexam/internal/news"
 	"ayzonexam/internal/support"
 	"ayzonexam/internal/users"
@@ -108,7 +107,7 @@ func (s *server) writeSupport(w http.ResponseWriter, r *http.Request, u users.Us
 // ticketToAdmins — обращение приходит владельцу в Telegram: ответ на это сообщение уйдёт ученику.
 func (s *server) ticketToAdmins(ctx context.Context, u users.User, ticketID int64, text string, photo *Photo) {
 	plan := "free"
-	if a := billing.Of(u, s.Now()); a.Premium {
+	if a := s.access(u); a.Premium {
 		plan = "Premium (" + a.Source + ")"
 	}
 	center := "—"

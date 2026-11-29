@@ -5,13 +5,14 @@ import type { Lang } from './i18n/index.svelte'
 export type Plan = {
   premium: boolean
   until: string | null
-  source: '' | 'trial' | 'paid' | 'center'
+  source: '' | 'trial' | 'paid' | 'center' | 'free'
   pending: boolean // оплата на проверке
   rejected: boolean // после отказа Premium — только после подтверждения
   discount_until: string | null
   mock_credits: number
   bonus: number
   prices: Record<'month' | 'month_discount' | 'quarter' | 'mock', number>
+  free: boolean // всё бесплатно (FREE на сервере): Premium, цены и оплата не показываются
 }
 
 // kind: teacher — учитель без центра (тот же кабинет, ссылка и тариф).
@@ -70,7 +71,7 @@ export type Check = CheckSummary & {
   finished_at: string | null
 }
 
-export type Quota = { used: number; limit: number; period: 'day' | 'week'; bonus: number }
+export type Quota = { used: number; limit: number; period: 'day' | 'week'; bonus: number; free?: boolean }
 export type History = Quota & { checks: CheckSummary[] }
 
 // Задания (этап 3).
@@ -187,7 +188,7 @@ export type MockView = {
   strict: boolean
 }
 export type MockSummary = { id: number; status: string; overall: number | null; started_at: string; finished_at: string | null }
-export type MockQuota = { premium: boolean; used: number; limit: number; credits: number }
+export type MockQuota = { free: boolean; premium: boolean; used: number; limit: number; credits: number }
 export type MockPrompt = { id: number; text: string; image?: string; chart?: Chart }
 // График задания Task 1 данными (DECISIONS 2026-11-27): приложение рисует его само (components/Chart.svelte).
 export type Chart = {

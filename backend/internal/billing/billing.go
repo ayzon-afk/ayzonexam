@@ -36,7 +36,15 @@ const (
 	SourceTrial  = "trial"  // первые 3 дня
 	SourcePaid   = "paid"   // оплата или бонус за друга
 	SourceCenter = "center" // центр ученика оплатил тариф
+	SourceFree   = "free"   // всё бесплатно (FREE, DECISIONS 2026-11-29)
 )
+
+// FreeAIDaily — AI-проверок Writing и Speaking в день, когда всё бесплатно: защита ключа Gemini от одного
+// пользователя, обычному ученику хватает с запасом.
+const FreeAIDaily = 10
+
+// FreeAccess — доступ, когда всё бесплатно: Premium без срока у всех.
+var FreeAccess = Access{Premium: true, Source: SourceFree}
 
 // Access — есть ли Premium сейчас и откуда.
 type Access struct {
@@ -97,6 +105,9 @@ func MonthStart(now time.Time) time.Time {
 
 // WritingQuota — Premium: premiumDaily в день (настройка сервера), бесплатно: 2 за 7 дней.
 func WritingQuota(a Access, premiumDaily int, now time.Time) Quota {
+	if a.Source == SourceFree {
+		return Quota{Limit: FreeAIDaily, Period: "day", Since: DayStart(now)}
+	}
 	if a.Premium {
 		return Quota{Limit: premiumDaily, Period: "day", Since: DayStart(now)}
 	}
@@ -105,13 +116,17 @@ func WritingQuota(a Access, premiumDaily int, now time.Time) Quota {
 
 // SpeakingQuota — Premium: 3 в день, бесплатно: 1 за 7 дней.
 func SpeakingQuota(a Access, now time.Time) Quota {
+	if a.Source == SourceFree {
+		return Quota{Limit: FreeAIDaily, Period: "day", Since: DayStart(now)}
+	}
 	if a.Premium {
 		return Quota{Limit: PremiumDaily, Period: "day", Since: DayStart(now)}
 	}
 	return Quota{Limit: FreeSpeakWeek, Period: "week", Since: now.Add(-7 * 24 * time.Hour)}
 }
 
-// MockQuota — с Premium 2 полных mock в календарный месяц; без него — только купленные.
+// MockQuota — с Premium 2 полных mock в календарный месяц; без него — только купленные. Когда всё бесплатно,
+// mock не ограничен — это решает createMock по FreeAccess.
 func MockQuota(a Access, now time.Time) Quota {
 	if a.Premium {
 		return Quota{Limit: MocksPerMonth, Period: "month", Since: MonthStart(now)}

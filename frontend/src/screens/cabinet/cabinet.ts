@@ -30,7 +30,7 @@ export type CabPayment = { amount: number; seats: number; paid_until: string; at
 // Продление самим центром: карта, код для комментария, заявка на проверке (только аккаунту центра).
 export type CabOrder = { id: number; seats: number; months: number; amount: number; status: string; created_at: string }
 export type CabPay = { card: string; holder: string; code: string; pending: CabOrder | null }
-export type Cabinet = { center: CabCenter; role: Role; payments?: CabPayment[]; pay?: CabPay }
+export type Cabinet = { center: CabCenter; role: Role; payments?: CabPayment[]; pay?: CabPay; free?: boolean }
 
 export type Student = {
   id: number
