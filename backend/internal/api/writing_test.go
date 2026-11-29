@@ -72,13 +72,26 @@ func TestWritingRoutesNeedAuth(t *testing.T) {
 func TestWritingPrompts(t *testing.T) {
 	h := newHandler(t, Deps{})
 	r := do(t, h, "GET", "/api/writing/prompts?task=task2", initData(9101, ""), "")
-	if list, _ := r.body["prompts"].([]any); r.code != 200 || len(list) != 12 {
+	if list, _ := r.body["prompts"].([]any); r.code != 200 || len(list) != 40 {
 		t.Fatalf("темы Task 2: %d %s", r.code, r.raw)
 	}
-	// Task 1 — 18 тем с графиком данными (миграция 0026).
-	if r := do(t, h, "GET", "/api/writing/prompts?task=task1", initData(9101, ""), ""); r.code != 200 || len(r.body["prompts"].([]any)) != 18 {
+	// Task 1 — 30 тем с графиком данными (миграции 0026 и 0027), каждый график — по формату writing.Chart.
+	if r := do(t, h, "GET", "/api/writing/prompts?task=task1", initData(9101, ""), ""); r.code != 200 || len(r.body["prompts"].([]any)) != 30 {
 		t.Fatalf("темы Task 1: %s", r.raw)
 	}
+	rows, err := pool.Query(t.Context(), `SELECT id, chart FROM writing_prompts WHERE chart IS NOT NULL`)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for rows.Next() {
+		var id int64
+		var raw []byte
+		rows.Scan(&id, &raw)
+		if _, err := writing.ParseChart(raw); err != nil {
+			t.Errorf("тема %d: %v", id, err)
+		}
+	}
+	rows.Close()
 	if r := do(t, h, "GET", "/api/writing/prompts?task=task3", initData(9101, ""), ""); r.code != 400 {
 		t.Fatalf("неизвестная задача: %d", r.code)
 	}
