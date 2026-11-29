@@ -46,6 +46,14 @@ func (s *server) SendEvening(ctx context.Context) error {
 	if err := s.DB.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM remind_sends WHERE day = $1 AND kind = 'evening')`, day).Scan(&done); err != nil || done {
 		return err
 	}
+	// Воскресенье — вместо напоминания недельный отчёт (weekly.go), напоминание — строкой в нём.
+	if now.In(tashkent).Weekday() == time.Sunday {
+		tag, err := s.DB.Exec(ctx, `INSERT INTO remind_sends (day, kind) VALUES ($1, 'evening') ON CONFLICT DO NOTHING`, day)
+		if err != nil || tag.RowsAffected() == 0 {
+			return err
+		}
+		return s.sendWeekly(ctx, now, day)
+	}
 	// Кому: напоминания включены, сегодня не всё сделано, и вчера день засчитан (идёт серия) или сегодня уже
 	// начато. Кто давно не занимался, вечером не получает ничего.
 	rows, err := s.DB.Query(ctx, `SELECT u.id, u.telegram_id, u.lang,
