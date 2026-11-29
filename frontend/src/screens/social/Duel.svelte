@@ -4,7 +4,7 @@
   import Head from '../../components/Head.svelte'
   import ShareCard from '../../components/ShareCard.svelte'
   import Skeleton from '../../components/Skeleton.svelte'
-  import { api, ApiError, type Duel, type DuelQ, type Friend, type Me } from '../../lib/api'
+  import { api, ApiError, type Duel, type DuelMode, type DuelQ, type Friend, type Me } from '../../lib/api'
   import { clock } from '../../lib/date'
   import { t, type Key } from '../../lib/i18n/index.svelte'
   import { go } from '../../lib/nav.svelte'
@@ -29,6 +29,8 @@
   let busy = $state(false)
   let now = $state(Date.now())
   let shared = $state('')
+  // Режим вызова: синонимы (ссылкой или другу) или фразы, которые вы оба учили (только другу).
+  let mode = $state<DuelMode>('synonyms')
 
   async function hub() {
     phase = 'hub'
@@ -56,7 +58,7 @@
     busy = true
     error = ''
     try {
-      const d = await api.newDuel(friend?.id)
+      const d = await api.newDuel(friend?.id, friend ? mode : 'synonyms')
       haptic.success()
       await play(d.id)
     } catch {
@@ -142,8 +144,16 @@
 {#if error}<p class="error">{t(error)}</p>{/if}
 
 {#if phase === 'hub'}
-  <button class="btn" disabled={busy} onclick={() => challenge()}>{t('duel.link')}</button>
-  <p class="hint">{t('duel.linkHint')}</p>
+  <div class="seg" role="tablist">
+    <button role="tab" aria-selected={mode === 'synonyms'} class:on={mode === 'synonyms'} onclick={() => (mode = 'synonyms')}>{t('duel.modeSyn')}</button>
+    <button role="tab" aria-selected={mode === 'words'} class:on={mode === 'words'} onclick={() => (mode = 'words')}>{t('duel.modeWords')}</button>
+  </div>
+  {#if mode === 'synonyms'}
+    <button class="btn" disabled={busy} onclick={() => challenge()}>{t('duel.link')}</button>
+    <p class="hint">{t('duel.linkHint')}</p>
+  {:else}
+    <p class="card hint">{t('duel.wordsHint')}</p>
+  {/if}
   {#if friends.length}
     <div class="sect"><h2>{t('duel.friends')}</h2></div>
     <ul class="card rows">
@@ -189,7 +199,7 @@
     <span class="hint">{i + 1}/{questions.length}</span>
   </div>
   <section class="card word">
-    <p class="hint">{t('duel.synonym')}</p>
+    <p class="hint">{t(duel.mode === 'words' ? 'duel.meaning' : 'duel.synonym')}</p>
     <p class="big">{w.q}</p>
   </section>
   <div class="options">

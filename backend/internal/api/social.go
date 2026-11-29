@@ -64,8 +64,13 @@ func (s *server) removeFriend(w http.ResponseWriter, r *http.Request, u users.Us
 func (s *server) createDuel(w http.ResponseWriter, r *http.Request, u users.User) {
 	var b struct {
 		FriendID *int64 `json:"friend_id"`
+		Mode     string `json:"mode"` // "" или synonyms — синонимы; words — фразы, которые оба учили (только другу)
 	}
 	if !readJSON(w, r, &b, 1<<10) {
+		return
+	}
+	if b.Mode != "" && b.Mode != social.ModeSynonyms && b.Mode != social.ModeWords || b.Mode == social.ModeWords && b.FriendID == nil {
+		writeError(w, http.StatusBadRequest, "bad_mode")
 		return
 	}
 	ctx := r.Context()
@@ -80,7 +85,13 @@ func (s *server) createDuel(w http.ResponseWriter, r *http.Request, u users.User
 			return
 		}
 	}
-	d, err := s.social.CreateDuel(ctx, u.ID, b.FriendID, s.Now())
+	var d social.Duel
+	var err error
+	if b.Mode == social.ModeWords {
+		d, err = s.social.CreateWordsDuel(ctx, u.ID, *b.FriendID, s.Now())
+	} else {
+		d, err = s.social.CreateDuel(ctx, u.ID, b.FriendID, s.Now())
+	}
 	if err != nil {
 		s.fail(w, r, err)
 		return

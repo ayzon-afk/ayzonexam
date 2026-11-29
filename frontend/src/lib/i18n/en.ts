@@ -812,4 +812,8 @@ export const en: Record<Key, string> = {
   'rewrite.busy': 'AI is rewriting…',
   'rewrite.changed': 'What changed',
   'rewrite.failed': 'It didn’t work now — try again a bit later.',
+  'duel.modeSyn': 'Synonyms',
+  'duel.modeWords': 'Our phrases',
+  'duel.wordsHint': 'Friends only: questions from “How Americans talk” phrases you have both studied. Pick a friend.',
+  'duel.meaning': 'Choose the meaning',
 }

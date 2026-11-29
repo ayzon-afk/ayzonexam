@@ -812,4 +812,8 @@ export const ru: Record<Key, string> = {
   'rewrite.busy': 'AI переписывает…',
   'rewrite.changed': 'Что поменялось',
   'rewrite.failed': 'Сейчас не вышло — попробуй чуть позже.',
+  'duel.modeSyn': 'Синонимы',
+  'duel.modeWords': 'Наши фразы',
+  'duel.wordsHint': 'Только с другом: вопросы из фраз «Как говорят американцы», которые вы оба учили. Выбери друга.',
+  'duel.meaning': 'Выберите значение',
 }

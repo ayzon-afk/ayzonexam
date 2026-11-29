@@ -84,6 +84,7 @@ func newQuestions(n int) []Question {
 type Duel struct {
 	ID           int64
 	Code         string
+	Mode         string // synonyms — синонимы, words — фразы, которые оба учили (wordsduel.go)
 	ChallengerID int64
 	OpponentID   *int64
 	Questions    []Question
@@ -93,12 +94,16 @@ type Duel struct {
 
 // CreateDuel — вызов: по ссылке (opponent nil — примет любой, кто откроет) или другу напрямую.
 func (s *Store) CreateDuel(ctx context.Context, challenger int64, opponent *int64, now time.Time) (Duel, error) {
-	d := Duel{ChallengerID: challenger, OpponentID: opponent, Questions: newQuestions(DuelQuestions), CreatedAt: now, ExpiresAt: now.Add(DuelExpires)}
+	return s.create(ctx, Duel{ChallengerID: challenger, OpponentID: opponent, Mode: ModeSynonyms, Questions: newQuestions(DuelQuestions)}, now)
+}
+
+func (s *Store) create(ctx context.Context, d Duel, now time.Time) (Duel, error) {
+	d.CreatedAt, d.ExpiresAt = now, now.Add(DuelExpires)
 	qs, _ := json.Marshal(d.Questions)
 	for range 10 {
 		d.Code = code(8)
-		err := s.pool.QueryRow(ctx, `INSERT INTO duels (code, challenger_id, opponent_id, questions, created_at, expires_at)
-			VALUES ($1, $2, $3, $4, $5, $6) RETURNING id`, d.Code, challenger, opponent, qs, now, d.ExpiresAt).Scan(&d.ID)
+		err := s.pool.QueryRow(ctx, `INSERT INTO duels (code, challenger_id, opponent_id, questions, created_at, expires_at, mode)
+			VALUES ($1, $2, $3, $4, $5, $6, $7) RETURNING id`, d.Code, d.ChallengerID, d.OpponentID, qs, now, d.ExpiresAt, d.Mode).Scan(&d.ID)
 		var pe *pgconn.PgError
 		if errors.As(err, &pe) && pe.Code == "23505" {
 			continue
@@ -111,7 +116,7 @@ func (s *Store) CreateDuel(ctx context.Context, challenger int64, opponent *int6
 func (s *Store) duel(ctx context.Context, q pgx.Tx, where string, arg any, lock bool) (Duel, error) {
 	var d Duel
 	var qs []byte
-	sql := `SELECT id, code, challenger_id, opponent_id, questions, created_at, expires_at FROM duels WHERE ` + where
+	sql := `SELECT id, code, mode, challenger_id, opponent_id, questions, created_at, expires_at FROM duels WHERE ` + where
 	if lock {
 		sql += ` FOR UPDATE`
 	}
@@ -121,7 +126,7 @@ func (s *Store) duel(ctx context.Context, q pgx.Tx, where string, arg any, lock 
 	} else {
 		row = s.pool.QueryRow(ctx, sql, arg)
 	}
-	err := row.Scan(&d.ID, &d.Code, &d.ChallengerID, &d.OpponentID, &qs, &d.CreatedAt, &d.ExpiresAt)
+	err := row.Scan(&d.ID, &d.Code, &d.Mode, &d.ChallengerID, &d.OpponentID, &qs, &d.CreatedAt, &d.ExpiresAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return d, ErrNotFound
 	}
@@ -151,6 +156,7 @@ type Player struct {
 type DuelView struct {
 	ID         int64      `json:"id"`
 	Code       string     `json:"code"`
+	Mode       string     `json:"mode"`
 	State      string     `json:"state"` // open — ждёт соперника, playing — кто-то не доиграл, done, expired
 	Challenger Player     `json:"challenger"`
 	Opponent   *Player    `json:"opponent"`
@@ -188,7 +194,7 @@ func (s *Store) View(ctx context.Context, id, me int64, now time.Time) (DuelView
 }
 
 func (s *Store) view(ctx context.Context, d Duel, me int64, now time.Time) (DuelView, error) {
-	v := DuelView{ID: d.ID, Code: d.Code, ExpiresAt: d.ExpiresAt}
+	v := DuelView{ID: d.ID, Code: d.Code, Mode: d.Mode, ExpiresAt: d.ExpiresAt}
 	var err error
 	if v.Challenger, err = s.player(ctx, d.ID, d.ChallengerID, now); err != nil {
 		return v, err

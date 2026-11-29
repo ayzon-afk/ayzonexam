@@ -242,6 +242,7 @@ export type DuelPlayer = { nickname: string; avatar: string; score: number; answ
 export type Duel = {
   id: number
   code: string
+  mode: DuelMode
   state: 'open' | 'playing' | 'done' | 'expired'
   challenger: DuelPlayer
   opponent: DuelPlayer | null
@@ -249,6 +250,8 @@ export type Duel = {
   expires_at: string
   ends_at: string | null
 }
+// synonyms — синонимы; words — фразы «Как говорят американцы», которые оба учили (только другу).
+export type DuelMode = 'synonyms' | 'words'
 export type DuelQ = { q: string; options: string[] }
 export type Answered = { correct: boolean; answer: number; score: number; finished: boolean }
 
@@ -449,7 +452,7 @@ export const api = {
   friends: () => get<{ friends: Friend[] }>('/api/friends'),
   unfriend: (id: number) => request<void>('DELETE', `/api/friends/${id}`),
   duels: () => get<{ duels: Duel[] }>('/api/duels'),
-  newDuel: (friendId?: number) => post<Duel>('/api/duels', friendId ? { friend_id: friendId } : {}),
+  newDuel: (friendId?: number, mode: DuelMode = 'synonyms') => post<Duel>('/api/duels', friendId ? { friend_id: friendId, mode } : {}),
   duelByCode: (code: string) => get<Duel>(`/api/duels/code/${encodeURIComponent(code)}`),
   duel: (id: number) => get<Duel>(`/api/duels/${id}`),
   playDuel: (id: number) => post<{ duel: Duel; questions: DuelQ[]; answered: number }>(`/api/duels/${id}/play`),

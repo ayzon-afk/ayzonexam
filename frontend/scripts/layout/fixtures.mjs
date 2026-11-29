@@ -370,7 +370,7 @@ export const routes = {
   'GET /api/mock': { active: null, past: [{ id: 5, status: 'done', overall: 6.5, started_at: ago(3), finished_at: ago(3) }], quota: { premium: true, used: 1, limit: 2, credits: 1 } },
   'GET /api/mock/:id': mock,
   'GET /api/friends': { friends: nicks.slice(1, 7).map((n, i) => ({ id: i + 1, nickname: n, avatar: '', band: i % 3 ? 6.5 : null })) },
-  'GET /api/duels': { duels: [{ id: 1, code: 'ab3k', state: 'done', challenger: { nickname: nicks[0], avatar: '', score: 8, answered: 10, started_at: ago(1), finished: true }, opponent: { nickname: nicks[2], avatar: '', score: 7, answered: 10, started_at: ago(1), finished: true }, mine: true, expires_at: inDays(1), ends_at: ago(1) }] },
+  'GET /api/duels': { duels: [{ id: 1, code: 'ab3k', mode: 'synonyms', state: 'done', challenger: { nickname: nicks[0], avatar: '', score: 8, answered: 10, started_at: ago(1), finished: true }, opponent: { nickname: nicks[2], avatar: '', score: 7, answered: 10, started_at: ago(1), finished: true }, mine: true, expires_at: inDays(1), ends_at: ago(1) }] },
   'GET /api/news': { posts: Array.from({ length: 5 }, (_, i) => post(i + 1)) },
   'GET /api/news/:id': post(1),
   'GET /api/support': { tickets: [{ id: 1, status: 'answered', created_at: ago(2), updated_at: ago(1), messages: [{ id: 1, from_admin: false, text: 'Не могу найти, где мой результат за mock. '.repeat(3), photo: null, created_at: ago(2) }, { id: 2, from_admin: true, text: 'Результат — во вкладке «Экзамены» → «История».', photo: null, created_at: ago(1) }] }] },

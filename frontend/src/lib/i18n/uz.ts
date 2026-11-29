@@ -811,6 +811,10 @@ export const uz = {
   'rewrite.busy': 'AI qayta yozmoqda…',
   'rewrite.changed': 'Nima o‘zgardi',
   'rewrite.failed': 'Hozir chiqmadi — birozdan keyin qayta urinib ko‘ring.',
+  'duel.modeSyn': 'Sinonimlar',
+  'duel.modeWords': 'Bizning iboralar',
+  'duel.wordsHint': 'Faqat do‘st bilan: savollar ikkalangiz o‘rgangan «Amerikaliklar qanday gapiradi» iboralaridan. Do‘stni tanlang.',
+  'duel.meaning': 'Ma’nosini tanlang',
 } as const
 
 export type Key = keyof typeof uz
