@@ -34,6 +34,10 @@ func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 		s.dailyCallback(ctx, c)
 		return true
 	}
+	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "sd:") {
+		s.speakDayCallback(ctx, c)
+		return true
+	}
 	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "dr:") {
 		s.remindCallback(ctx, c)
 		return true

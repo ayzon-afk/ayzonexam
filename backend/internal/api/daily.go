@@ -145,7 +145,12 @@ func (s *server) SendDaily(ctx context.Context) error {
 		return err // другой экземпляр сервера успел первым
 	}
 	sent := 0
-	words := map[string]string{} // «Слово дня» на языке ученика — один запрос на язык
+	// Слово дня и Speaking дня на языке ученика — одни на всех, запросы — один раз на язык.
+	type extra struct {
+		text string
+		btn  *bot.Button
+	}
+	extras := map[string]*extra{}
 	for _, r := range list {
 		if ctx.Err() != nil {
 			break
@@ -163,11 +168,20 @@ func (s *server) SendDaily(ctx context.Context) error {
 		default:
 			text, buttons = s.morningLine(ctx, r.id, r.lang), drillButtons(r.lang)
 		}
-		if words[r.lang] == "" {
-			words[r.lang] = s.wordLine(ctx, r.lang)
+		ex := extras[r.lang]
+		if ex == nil {
+			ex = &extra{}
+			ex.text, ex.btn = s.speakingLine(ctx, r.lang, day)
+			if w := s.wordLine(ctx, r.lang); w != "" {
+				ex.text = strings.TrimPrefix(ex.text+"\n\n"+w, "\n\n")
+			}
+			extras[r.lang] = ex
 		}
-		if words[r.lang] != "" {
-			text += "\n\n" + words[r.lang]
+		if ex.text != "" {
+			text += "\n\n" + ex.text
+		}
+		if ex.btn != nil { // «Ответить голосом» — перед последней строкой «Отключить»
+			buttons = append(buttons[:len(buttons)-1:len(buttons)-1], []bot.Button{*ex.btn}, buttons[len(buttons)-1])
 		}
 		// Кто не нажимал /start, тому Telegram писать не даёт — это не ошибка рассылки.
 		if _, err := s.Msg.Send(ctx, r.tg, text, buttons); err == nil {

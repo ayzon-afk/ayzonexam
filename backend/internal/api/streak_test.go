@@ -41,10 +41,10 @@ func TestStreakAndReminders(t *testing.T) {
 		t.Fatalf("утро A: %+v", ma)
 	}
 	last := ma[0].buttons[len(ma[0].buttons)-1]
-	if ma[0].buttons[len(ma[0].buttons)-2][0].Open != "drill" || last[0].Data != "dq:off" {
+	if ma[0].buttons[len(ma[0].buttons)-3][0].Open != "drill" || !strings.HasPrefix(ma[0].buttons[len(ma[0].buttons)-2][0].Data, "sd:") || last[0].Data != "dq:off" {
 		t.Fatalf("кнопки утра A: %+v", ma[0].buttons)
 	}
-	if len(mb) != 1 || strings.Contains(mb[0].text, "Вопрос дня") || mb[0].buttons[1][0].Data != "dr:off" {
+	if len(mb) != 1 || strings.Contains(mb[0].text, "Вопрос дня") || mb[0].buttons[len(mb[0].buttons)-1][0].Data != "dr:off" {
 		t.Fatalf("утро B: %+v", mb)
 	}
 

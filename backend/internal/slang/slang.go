@@ -110,3 +110,17 @@ func (s *Store) Learn(ctx context.Context, userID, id int64, day time.Time) erro
 	}
 	return err
 }
+
+// SpeakingWord — живая фраза дня для ответа на Speaking: из уместных на Speaking (speaking), по кругу.
+func (s *Store) SpeakingWord(ctx context.Context, lang string, day time.Time) (Item, error) {
+	rows, err := s.pool.Query(ctx, `SELECT `+itemCols+` FROM slang WHERE active AND speaking
+		ORDER BY id OFFSET (($2::bigint) % GREATEST((SELECT count(*) FROM slang WHERE active AND speaking), 1)) LIMIT 1`, lang, day.Unix()/86400)
+	if err != nil {
+		return Item{}, err
+	}
+	it, err := pgx.CollectExactlyOneRow(rows, scanItem)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return it, ErrNotFound
+	}
+	return it, err
+}
