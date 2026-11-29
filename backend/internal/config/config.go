@@ -22,6 +22,9 @@ const (
 // прогона калибровки (cmd/calibrate).
 const DefaultGeminiModel = "gemini-3.5-flash"
 
+// DefaultGeminiFallback — запасная модель, если основная перегружена (503); GEMINI_FALLBACK=off — без неё.
+const DefaultGeminiFallback = "gemini-3.7-flash"
+
 // devBotToken подписывает initData в режиме DEV_AUTH без настоящего бота.
 const devBotToken = "dev-token"
 
@@ -38,6 +41,7 @@ type Config struct {
 
 	GeminiAPIKey      string // пусто — проверки заглушкой (ai.Fake), только не на боевом сервере
 	GeminiModel       string
+	GeminiFallback    string
 	GeminiTTSModel    string // синтез речи для Listening
 	GeminiDailyLimit  int    // запросов к Gemini в сутки на модель; 0 — без счёта (платный ключ)
 	WritingDailyLimit int    // проверок Writing в день с Premium; без него — 2 в неделю (billing)
@@ -55,19 +59,20 @@ const DefaultTTSModel = "gemini-2.5-flash-preview-tts"
 // FromEnv собирает и проверяет настройки. Ошибка называет переменную, которую надо поправить.
 func FromEnv() (Config, error) {
 	c := Config{
-		Addr:          env("ADDR", ":8080"),
-		DatabaseURL:   os.Getenv("DATABASE_URL"),
-		BotToken:      secret("BOT_TOKEN"),
-		BotMode:       env("BOT_MODE", BotOff),
-		WebAppURL:     os.Getenv("WEBAPP_URL"),
-		PublicURL:     strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
-		WebhookSecret: os.Getenv("WEBHOOK_SECRET"),
-		WebDir:        os.Getenv("WEB_DIR"),
-		DevAuth:       os.Getenv("DEV_AUTH") == "1",
-		GeminiAPIKey:  secret("GEMINI_API_KEY"),
-		GeminiModel:   env("GEMINI_MODEL", DefaultGeminiModel),
-		PayCard:       strings.TrimSpace(os.Getenv("PAY_CARD")),
-		PayCardName:   strings.TrimSpace(os.Getenv("PAY_CARD_NAME")),
+		Addr:           env("ADDR", ":8080"),
+		DatabaseURL:    os.Getenv("DATABASE_URL"),
+		BotToken:       secret("BOT_TOKEN"),
+		BotMode:        env("BOT_MODE", BotOff),
+		WebAppURL:      os.Getenv("WEBAPP_URL"),
+		PublicURL:      strings.TrimRight(os.Getenv("PUBLIC_URL"), "/"),
+		WebhookSecret:  os.Getenv("WEBHOOK_SECRET"),
+		WebDir:         os.Getenv("WEB_DIR"),
+		DevAuth:        os.Getenv("DEV_AUTH") == "1",
+		GeminiAPIKey:   secret("GEMINI_API_KEY"),
+		GeminiModel:    env("GEMINI_MODEL", DefaultGeminiModel),
+		GeminiFallback: env("GEMINI_FALLBACK", DefaultGeminiFallback),
+		PayCard:        strings.TrimSpace(os.Getenv("PAY_CARD")),
+		PayCardName:    strings.TrimSpace(os.Getenv("PAY_CARD_NAME")),
 	}
 	c.GeminiTTSModel = env("GEMINI_TTS_MODEL", DefaultTTSModel)
 	for _, f := range strings.Split(os.Getenv("ADMIN_IDS"), ",") {

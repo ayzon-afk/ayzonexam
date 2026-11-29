@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 const testKey = "SECRET-KEY-123"
@@ -156,5 +157,95 @@ func TestFake(t *testing.T) {
 	}
 	if _, err := (Fake{}).Recognize(context.Background(), nil); !errors.Is(err, ErrNoText) {
 		t.Fatal("без фото — ErrNoText")
+	}
+}
+
+func TestFallbackOnBusy(t *testing.T) {
+	busy := `{"error":{"code":503,"status":"UNAVAILABLE","message":"This model is currently experiencing high demand."}}`
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		if strings.Contains(r.URL.Path, "gemini-main") {
+			w.WriteHeader(503)
+			io.WriteString(w, busy)
+			return
+		}
+		io.WriteString(w, candidate(goodResult))
+	}))
+	t.Cleanup(srv.Close)
+	g := NewGemini(testKey, "gemini-main")
+	g.apiBase = srv.URL
+	req := WritingRequest{Task: "task2", Essay: "Some people think ...", Words: 250, Lang: "ru"}
+
+	if _, err := g.GradeWriting(context.Background(), req); err == nil || !strings.Contains(err.Error(), "503 UNAVAILABLE") {
+		t.Fatalf("без запасной — ошибка 503: %v", err)
+	}
+	g.Fallback = "gemini-spare"
+	asked = nil
+	r, err := g.GradeWriting(context.Background(), req)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if r.Model != "gemini-spare" || len(asked) != 2 || !strings.Contains(asked[1], "gemini-spare") {
+		t.Fatalf("оценила %q, запросы %v", r.Model, asked)
+	}
+	if got := ModelOf(r.Model, g); got != "gemini-spare" {
+		t.Fatalf("в проверку записана %q", got)
+	}
+	if got := ModelOf("", g); got != "gemini-main" {
+		t.Fatalf("без ответившей — основная, а не %q", got)
+	}
+	// Пока основная на паузе, запрос идёт сразу в запасную; пауза прошла — снова к основной.
+	asked = nil
+	if _, err := g.GradeWriting(context.Background(), req); err != nil || len(asked) != 1 || !strings.Contains(asked[0], "gemini-spare") {
+		t.Fatalf("на паузе основной: %v, запросы %v", err, asked)
+	}
+	g.busyUntil.Store(0)
+	asked = nil
+	g.GradeWriting(context.Background(), req)
+	if len(asked) != 2 || !strings.Contains(asked[0], "gemini-main") {
+		t.Fatalf("после паузы — сначала основная: %v", asked)
+	}
+}
+
+func TestFallbackAfterTimeout(t *testing.T) {
+	var asked []string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		asked = append(asked, r.URL.Path)
+		if strings.Contains(r.URL.Path, "gemini-main") {
+			time.Sleep(300 * time.Millisecond)
+		}
+		io.WriteString(w, candidate(goodResult))
+	}))
+	t.Cleanup(srv.Close)
+	g := NewGemini(testKey, "gemini-main")
+	g.apiBase = srv.URL
+	g.client.Timeout = 100 * time.Millisecond
+	g.Fallback = "gemini-spare"
+	req := WritingRequest{Task: "task2", Essay: "Some people think ...", Words: 250, Lang: "ru"}
+	// Основная не ответила — эта попытка не удалась (времени на запасную нет), повтор идёт в запасную.
+	if _, err := g.GradeWriting(context.Background(), req); err == nil || len(asked) != 1 {
+		t.Fatalf("первая попытка: %v, запросы %v", err, asked)
+	}
+	r, err := g.GradeWriting(context.Background(), req)
+	if err != nil || r.Model != "gemini-spare" {
+		t.Fatalf("повтор: %v, оценила %q", err, r.Model)
+	}
+}
+
+func TestNoFallbackOnOtherErrors(t *testing.T) {
+	calls := 0
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		calls++
+		w.WriteHeader(400)
+		io.WriteString(w, `{"error":{"code":400,"status":"INVALID_ARGUMENT","message":"bad"}}`)
+	}))
+	t.Cleanup(srv.Close)
+	g := NewGemini(testKey, "gemini-main")
+	g.apiBase = srv.URL
+	g.Fallback = "gemini-spare"
+	_, err := g.GradeWriting(context.Background(), WritingRequest{Task: "task2", Essay: "x", Words: 1, Lang: "ru"})
+	if err == nil || calls != 1 {
+		t.Fatalf("ошибка запроса не уходит в запасную: %v, запросов %d", err, calls)
 	}
 }

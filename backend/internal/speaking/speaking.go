@@ -361,7 +361,7 @@ func (q *Queue) finish(ctx context.Context, j job, r ai.SpeakingResult) error {
 	done, err := q.close(ctx, j, `UPDATE speaking_checks SET status = 'done', band = $3, fc = $4, lr = $5, gra = $6, pr = $7,
 			transcript = $8, feedback = $9, model = $10, locked_until = NULL, last_error = '', finished_at = $11
 		WHERE id = $1 AND status = 'processing' AND attempts = $2`,
-		band, r.FC.Score, r.LR.Score, r.GRA.Score, r.PR.Score, r.Transcript, fb, q.AI.Model(), q.Now())
+		band, r.FC.Score, r.LR.Score, r.GRA.Score, r.PR.Score, r.Transcript, fb, ai.ModelOf(r.Model, q.AI), q.Now())
 	if err != nil || !done {
 		return err
 	}

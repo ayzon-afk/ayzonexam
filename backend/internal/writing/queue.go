@@ -170,7 +170,7 @@ func (q *Queue) finish(ctx context.Context, j job, r ai.WritingResult) error {
 	done, err := q.close(ctx, j, `UPDATE writing_checks SET status = 'done', band = $3, ta = $4, cc = $5, lr = $6, gra = $7,
 			feedback = $8, model = $9, locked_until = NULL, last_error = '', finished_at = $10
 		WHERE id = $1 AND status = 'processing' AND attempts = $2`,
-		band, r.TA.Score, r.CC.Score, r.LR.Score, r.GRA.Score, fb, q.AI.Model(), q.Now())
+		band, r.TA.Score, r.CC.Score, r.LR.Score, r.GRA.Score, fb, ai.ModelOf(r.Model, q.AI), q.Now())
 	if err != nil || !done {
 		return err
 	}

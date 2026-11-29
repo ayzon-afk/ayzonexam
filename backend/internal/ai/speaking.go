@@ -38,6 +38,7 @@ type SpeakingResult struct {
 	Mistakes   []Mistake `json:"mistakes"`
 	NextBand   []string  `json:"next_band"`
 	Better     string    `json:"better"` // как мог бы звучать ответ на балл выше
+	Model      string    `json:"-"`      // кто оценил: основная или запасная модель; "" — Checker.Model()
 }
 
 // ErrNoSpeech — в записи нет речи на английском.
@@ -183,7 +184,7 @@ func (g *Gemini) GradeSpeaking(ctx context.Context, req SpeakingRequest) (Speaki
 		parts = append(parts, part{InlineData: &inlineData{MimeType: req.Audio[i].MIME, Data: b64(req.Audio[i].Data)}})
 	}
 	parts = append(parts, part{Text: "Assess the recordings."})
-	text, err := g.generate(ctx, generateRequest{
+	text, model, err := g.generate(ctx, generateRequest{
 		SystemInstruction: &content{Parts: []part{{Text: strings.ReplaceAll(speakingInstruction, "{{LANG}}", lang)}}},
 		Contents:          []content{{Role: "user", Parts: parts}},
 		GenerationConfig: map[string]any{
@@ -205,6 +206,7 @@ func (g *Gemini) GradeSpeaking(ctx context.Context, req SpeakingRequest) (Speaki
 		}
 		return SpeakingResult{}, fmt.Errorf("gemini: %w", err)
 	}
+	r.Model = model
 	return r, nil
 }
 

@@ -46,6 +46,7 @@ type WritingResult struct {
 	Mistakes  []Mistake `json:"mistakes"`
 	Corrected string    `json:"corrected"`
 	NextBand  []string  `json:"next_band"`
+	Model     string    `json:"-"` // кто оценил: основная или запасная модель; "" — Checker.Model()
 }
 
 type Checker interface {
@@ -57,6 +58,14 @@ type Checker interface {
 	// Speak озвучивает сценарий Listening («Имя: реплика» по строкам) и отдаёт WAV.
 	Speak(ctx context.Context, script string) ([]byte, error)
 	Model() string
+}
+
+// ModelOf — модель, которую записать в проверку: ответившая (used), а без неё — основная модель c.
+func ModelOf(used string, c Checker) string {
+	if used != "" {
+		return used
+	}
+	return c.Model()
 }
 
 // ErrNoText — на фото не нашлось рукописного текста.

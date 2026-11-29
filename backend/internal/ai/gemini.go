@@ -8,10 +8,12 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"net/url"
 	"strconv"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -25,6 +27,11 @@ type Gemini struct {
 
 	// TTSModel — модель синтеза речи для Listening (GEMINI_TTS_MODEL).
 	TTSModel string
+	// Fallback — запасная модель (GEMINI_FALLBACK). Основная ответила 503 «перегружена» — запасная
+	// спрашивается в той же попытке; 503 или не ответила вовремя — следующие busyPause все запросы идут
+	// сразу в запасную (повтор очереди не ждёт основную снова). "" — без запасной.
+	Fallback  string
+	busyUntil atomic.Int64 // unix nano: до этого времени основная считается перегруженной
 	// Take занимает запрос к модели из дневного лимита (Quota.Take); false — запросов на сегодня нет.
 	// nil — без лимита.
 	Take func(ctx context.Context, model string) (bool, error)
@@ -79,11 +86,29 @@ type generateResponse struct {
 	} `json:"error"`
 }
 
-// generate отправляет запрос и возвращает текст ответа (без «мыслей» модели).
-func (g *Gemini) generate(ctx context.Context, req generateRequest) (string, error) {
-	c, err := g.call(ctx, g.model, req)
+// errBusy — модель перегружена (503): Google просит повторить позже.
+var errBusy = errors.New("gemini")
+
+// busyPause — сколько после отказа основной модели запросы идут сразу в запасную.
+const busyPause = 10 * time.Minute
+
+// generate отправляет запрос и возвращает текст ответа (без «мыслей» модели) и модель, которая ответила.
+func (g *Gemini) generate(ctx context.Context, req generateRequest) (string, string, error) {
+	spare := g.Fallback != "" && g.Fallback != g.model
+	model := g.model
+	if spare && time.Now().UnixNano() < g.busyUntil.Load() {
+		model = g.Fallback
+	}
+	c, err := g.call(ctx, model, req)
+	if spare && model == g.model && overloaded(err) {
+		g.busyUntil.Store(time.Now().Add(busyPause).UnixNano())
+		if errors.Is(err, errBusy) && ctx.Err() == nil {
+			model = g.Fallback
+			c, err = g.call(ctx, model, req)
+		}
+	}
 	if err != nil {
-		return "", err
+		return "", "", err
 	}
 	var sb strings.Builder
 	for _, p := range c.Parts {
@@ -91,7 +116,13 @@ func (g *Gemini) generate(ctx context.Context, req generateRequest) (string, err
 			sb.WriteString(p.Text)
 		}
 	}
-	return sb.String(), nil
+	return sb.String(), model, nil
+}
+
+// overloaded — модель перегружена: 503 или не ответила вовремя.
+func overloaded(err error) bool {
+	var ne net.Error
+	return errors.Is(err, errBusy) || errors.Is(err, context.DeadlineExceeded) || errors.As(err, &ne) && ne.Timeout()
 }
 
 func b64(d []byte) string { return base64.StdEncoding.EncodeToString(d) }
@@ -146,6 +177,9 @@ func (g *Gemini) call(ctx context.Context, model string, req generateRequest) (c
 	if r.Error != nil || res.StatusCode != http.StatusOK {
 		if r.Error == nil {
 			return content{}, fmt.Errorf("gemini: ответ %d", res.StatusCode)
+		}
+		if r.Error.Code == http.StatusServiceUnavailable {
+			return content{}, fmt.Errorf("%w: %d %s: %s", errBusy, r.Error.Code, r.Error.Status, r.Error.Message)
 		}
 		return content{}, fmt.Errorf("gemini: %d %s: %s", r.Error.Code, r.Error.Status, r.Error.Message)
 	}
@@ -217,7 +251,7 @@ func (g *Gemini) Recognize(ctx context.Context, pages []Image) (string, error) {
 		parts = append(parts, imagePart(p))
 	}
 	parts = append(parts, part{Text: "Transcribe these pages."})
-	text, err := g.generate(ctx, generateRequest{
+	text, _, err := g.generate(ctx, generateRequest{
 		SystemInstruction: &content{Parts: []part{{Text: recognizeInstruction}}},
 		Contents:          []content{{Role: "user", Parts: parts}},
 		GenerationConfig:  map[string]any{"responseMimeType": "text/plain", "maxOutputTokens": 4096},
@@ -339,7 +373,7 @@ func (g *Gemini) GradeWriting(ctx context.Context, req WritingRequest) (WritingR
 	parts = append(parts, part{Text: "Task: " + task + "\n\nPrompt:\n" + prompt +
 		"\n\nWord count: " + strconv.Itoa(req.Words) + "\n\n<response>\n" + req.Essay + "\n</response>"})
 
-	text, err := g.generate(ctx, generateRequest{
+	text, model, err := g.generate(ctx, generateRequest{
 		SystemInstruction: &content{Parts: []part{{Text: strings.ReplaceAll(gradeInstruction, "{{LANG}}", lang)}}},
 		Contents:          []content{{Role: "user", Parts: parts}},
 		GenerationConfig: map[string]any{
@@ -358,5 +392,6 @@ func (g *Gemini) GradeWriting(ctx context.Context, req WritingRequest) (WritingR
 	if err := r.normalize(); err != nil {
 		return WritingResult{}, fmt.Errorf("gemini: %w", err)
 	}
+	r.Model = model
 	return r, nil
 }
