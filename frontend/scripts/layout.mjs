@@ -59,6 +59,8 @@ const CASES = {
   'tg: тест уровня итог uz': T('student.uz', '/', [tab(2), '.level', 'text:Bilmayman', 'text:Darajani bilish', 'text:Xatolarni']),
   'tg: writing новое': T('student', '/?open=', [tab(2), 'text:Новая проверка|Продолжить']),
   'tg: writing разбор': T('student', '/?check=101'),
+  'tg: writing на 7.0': T('student', '/?check=101', ['.item .btn-small']),
+  'tg: writing на 7.0 uz': T('student.uz', '/?check=101', ['.item .btn-small']),
   'tg: task 1 линейный': T('student', '/?check=102', ['details:last-of-type > summary']),
   'tg: task 1 столбцы': T('student', '/?check=103', ['details:last-of-type > summary']),
   'tg: task 1 круговые': T('student', '/?check=104', ['details:last-of-type > summary']),

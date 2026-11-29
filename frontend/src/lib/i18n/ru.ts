@@ -805,4 +805,11 @@ export const ru: Record<Key, string> = {
   'slang.topic.plans': 'Планы',
   'slang.topic.people': 'Люди',
   'slang.topic.everyday': 'На каждый день',
+  'rewrite.title': 'Как звучало бы на {band}',
+  'rewrite.hint': 'Твои предложения с ошибками: нажми и посмотри, как звучало бы на балл выше.',
+  'rewrite.btn': 'Как звучало бы на {band}',
+  'rewrite.pick': 'Найти слабые предложения и переписать на {band}',
+  'rewrite.busy': 'AI переписывает…',
+  'rewrite.changed': 'Что поменялось',
+  'rewrite.failed': 'Сейчас не вышло — попробуй чуть позже.',
 }

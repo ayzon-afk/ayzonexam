@@ -297,7 +297,19 @@ const slangCard = {
   status: '',
 }
 
+// «Перепиши на 7.0»: у проверки 101 — уже переписано, у остальных — ещё нет.
+const rewrites = [
+  {
+    original: 'In nowadays the technology are developing very fast and many people cannot imagine their lives without smartphones.',
+    rewrite: 'Technology is advancing at an unprecedented pace, and many people can no longer imagine their lives without smartphones.',
+    changes: ['«In nowadays» → убрано: nowadays не нужен предлог', '«are developing very fast» → «is advancing at an unprecedented pace»: технология — единственное число, и точнее по смыслу'],
+  },
+  { original: 'I think it is good thing for students.', rewrite: 'In my view, this is a positive development for students.', changes: ['«good thing» → «a positive development»: нужен артикль и точнее слово'] },
+]
+
 export const routes = {
+  'GET /api/writing/checks/:id/rewrite': (p, url) => ({ target: 7, sentences: rewrites.map((r) => r.original), items: url.pathname.includes('/101/') ? rewrites : null }),
+  'POST /api/writing/checks/:id/rewrite': { target: 7, sentences: rewrites.map((r) => r.original), items: rewrites },
   'GET /api/slang': { phrases: slangItems, word: slangItems[0] },
   'GET /api/slang/word': slangItems[0],
   'GET /api/slang/:id': slangCard,

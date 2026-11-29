@@ -804,6 +804,13 @@ export const uz = {
   'slang.topic.plans': 'Rejalar',
   'slang.topic.people': 'Odamlar',
   'slang.topic.everyday': 'Kundalik',
+  'rewrite.title': '{band} ballda qanday yozilardi',
+  'rewrite.hint': 'Xatoli gaplaringiz: tugmani bosing va yuqoriroq ball variantini ko‘ring.',
+  'rewrite.btn': '{band} da qanday bo‘lardi',
+  'rewrite.pick': 'Zaif gaplarni topib, {band} ga qayta yozish',
+  'rewrite.busy': 'AI qayta yozmoqda…',
+  'rewrite.changed': 'Nima o‘zgardi',
+  'rewrite.failed': 'Hozir chiqmadi — birozdan keyin qayta urinib ko‘ring.',
 } as const
 
 export type Key = keyof typeof uz

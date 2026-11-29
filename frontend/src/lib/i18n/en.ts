@@ -805,4 +805,11 @@ export const en: Record<Key, string> = {
   'slang.topic.plans': 'Plans',
   'slang.topic.people': 'People',
   'slang.topic.everyday': 'Everyday',
+  'rewrite.title': 'How it would sound at {band}',
+  'rewrite.hint': 'Your sentences with mistakes: tap to see a higher-band version.',
+  'rewrite.btn': 'How at {band}',
+  'rewrite.pick': 'Find weak sentences and rewrite at {band}',
+  'rewrite.busy': 'AI is rewriting…',
+  'rewrite.changed': 'What changed',
+  'rewrite.failed': 'It didn’t work now — try again a bit later.',
 }

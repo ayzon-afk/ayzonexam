@@ -113,6 +113,9 @@
       </ul>
     {/if}
 
+    <!-- Разбор — в первом экране (Shell): «Перепиши на 7.0» грузится отдельно. -->
+    {#await import('./Rewrite.svelte') then m}<m.default {id} />{/await}
+
     {#if fb.next_band.length}
       <h2 class="section">{t('result.nextBand')}</h2>
       <ul class="card tips">

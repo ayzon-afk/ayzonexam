@@ -100,6 +100,10 @@ export type SlangTopic = 'greetings' | 'fillers' | 'reactions' | 'agree' | 'feel
 export type SlangItem = { id: number; phrase: string; kind: 'slang' | 'colloquial'; level: 'A2' | 'B1' | 'B2'; topic: SlangTopic; speaking: boolean; meaning: string }
 export type SlangCard = SlangItem & { translations: Record<'ru' | 'uz' | 'en', string>; usage: string; dialog: string; status: '' | 'learning' | 'learned' }
 
+// «Перепиши на 7.0»: items — null, пока AI ещё не переписал.
+export type Rewrite = { original: string; rewrite: string; changes: string[] }
+export type RewriteView = { target: number; sentences: string[]; items: Rewrite[] | null }
+
 export type Quota = { used: number; limit: number; period: 'day' | 'week'; bonus: number; free?: boolean }
 export type History = Quota & { checks: CheckSummary[] }
 
@@ -385,6 +389,8 @@ export const api = {
     return post<{ text: string; words: number }>('/api/writing/recognize', f)
   },
   checks: () => get<History>('/api/writing/checks'),
+  rewrite: (id: number) => get<RewriteView>(`/api/writing/checks/${id}/rewrite`),
+  rewriteNow: (id: number) => post<RewriteView>(`/api/writing/checks/${id}/rewrite`),
   check: (id: number) => get<Check>(`/api/writing/checks/${id}`),
   createCheck: (c: { task: Task; source: 'text' | 'photo'; essay: string; promptId?: number; prompt?: string; image?: Blob }) => {
     const f = new FormData()

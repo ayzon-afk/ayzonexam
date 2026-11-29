@@ -133,6 +133,8 @@ func New(d Deps) *Server {
 	a("GET /api/writing/checks", s.listChecks)
 	a("POST /api/writing/checks", s.createCheck)
 	a("GET /api/writing/checks/{id}", s.getCheck)
+	a("GET /api/writing/checks/{id}/rewrite", s.getRewrite)
+	a("POST /api/writing/checks/{id}/rewrite", s.postRewrite)
 
 	a("GET /api/tests", s.listTests)
 	a("POST /api/tests/{id}/start", s.startTest)

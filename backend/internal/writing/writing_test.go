@@ -463,3 +463,11 @@ func TestQueueWaitsQuota(t *testing.T) {
 		t.Fatalf("в новые сутки проверка проходит: %s, уведомлений %d", c.Status, len(notify.sent))
 	}
 }
+
+func TestTarget(t *testing.T) {
+	for band, want := range map[float64]float64{5.5: 7, 6.5: 7, 7: 8, 7.5: 8, 8.5: 9, 9: 9} {
+		if got := Target(band); got != want {
+			t.Errorf("Target(%v) = %v, ждали %v", band, got, want)
+		}
+	}
+}

@@ -53,6 +53,8 @@ type Checker interface {
 	// Recognize переписывает рукописный текст с фото как есть, не исправляя ошибок.
 	Recognize(ctx context.Context, pages []Image) (string, error)
 	GradeWriting(ctx context.Context, req WritingRequest) (WritingResult, error)
+	// RewriteWriting переписывает слабые предложения эссе на балл выше («Перепиши на 7.0»).
+	RewriteWriting(ctx context.Context, req RewriteRequest) (RewriteResult, error)
 	// GradeSpeaking слушает записи ответов и оценивает их (этап 4).
 	GradeSpeaking(ctx context.Context, req SpeakingRequest) (SpeakingResult, error)
 	// Speak озвучивает сценарий Listening («Имя: реплика» по строкам) и отдаёт WAV.
