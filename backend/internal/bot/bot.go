@@ -112,7 +112,7 @@ func (b *Bot) Setup(ctx context.Context, webhookURL, secret string) error {
 	}
 	for _, lang := range []string{"", "ru", "en"} {
 		cmds := []map[string]string{{"command": "start", "description": T(lang, "cmd.start")}, {"command": "help", "description": T(lang, "cmd.help")},
-			{"command": "daily", "description": T(lang, "cmd.daily")}}
+			{"command": "daily", "description": T(lang, "cmd.daily")}, {"command": "speaking", "description": T(lang, "cmd.speaking")}}
 		p := map[string]any{"commands": cmds}
 		if lang != "" {
 			p["language_code"] = lang
@@ -480,11 +480,50 @@ func writingText(lang string, band *float64) (text, button string) {
 	return Format(T(lang, "writing.done"), map[string]string{"band": strconv.FormatFloat(*band, 'f', 1, 64)}), T(lang, "btn.feedback")
 }
 
-// SpeakingChecked — итог проверки Speaking (band nil — не удалось): кнопка открывает разбор.
-func (b *Bot) SpeakingChecked(ctx context.Context, chatID int64, lang string, checkID int64, band *float64) error {
-	key, args := "speaking.failed", map[string]string(nil)
-	if band != nil {
-		key, args = "speaking.done", map[string]string{"band": strconv.FormatFloat(*band, 'f', 1, 64)}
+// SpeakingReport — короткий разбор Speaking для сообщения: баллы критериев, вывод, исправления «как сказал →
+// как лучше». More — ответ пришёл в бот: под итогом кнопка «Ещё вопрос».
+type SpeakingReport struct {
+	Band            float64
+	FC, LR, GRA, PR int
+	Summary         string
+	Fixes           [][2]string
+	More            bool
+}
+
+// SpeakingChecked — итог проверки Speaking (r nil — не удалось): разбор в сообщении, кнопка открывает полный.
+func (b *Bot) SpeakingChecked(ctx context.Context, chatID int64, lang string, checkID int64, r *SpeakingReport) error {
+	open := []Button{{Text: T(lang, "btn.feedback"), Open: "speaking-" + strconv.FormatInt(checkID, 10)}}
+	if r == nil {
+		_, err := b.Send(ctx, chatID, T(lang, "speaking.failed"), [][]Button{{{Text: T(lang, "btn.open"), Open: open[0].Open}}})
+		return err
 	}
-	return b.ToUser(ctx, chatID, lang, key, args, "speaking-"+strconv.FormatInt(checkID, 10))
+	buttons := [][]Button{open}
+	if r.More {
+		buttons = append(buttons, []Button{{Text: T(lang, "speaking.more"), Data: "sp:more"}})
+	}
+	_, err := b.Send(ctx, chatID, SpeakingText(lang, r), buttons)
+	return err
+}
+
+// SpeakingText — текст итога: балл, четыре критерия, вывод AI и до трёх исправлений.
+func SpeakingText(lang string, r *SpeakingReport) string {
+	var sb strings.Builder
+	sb.WriteString(Format(T(lang, "speaking.head"), map[string]string{"band": strconv.FormatFloat(r.Band, 'f', 1, 64)}))
+	sb.WriteString("\n\n")
+	sb.WriteString(Format(T(lang, "speaking.criteria"), map[string]string{
+		"fc": strconv.Itoa(r.FC), "lr": strconv.Itoa(r.LR), "gra": strconv.Itoa(r.GRA), "pr": strconv.Itoa(r.PR)}))
+	if s := strings.TrimSpace(r.Summary); s != "" {
+		sb.WriteString("\n\n" + s)
+	}
+	if len(r.Fixes) > 0 {
+		sb.WriteString("\n\n" + T(lang, "speaking.fixes"))
+		for _, f := range r.Fixes {
+			sb.WriteString("\n❌ " + f[0] + "\n✅ " + f[1])
+		}
+	}
+	// Сообщение Telegram — до 4096 знаков; вывод AI бывает длинным.
+	if t := []rune(sb.String()); len(t) > 3900 {
+		return string(t[:3900]) + "…"
+	}
+	return sb.String()
 }

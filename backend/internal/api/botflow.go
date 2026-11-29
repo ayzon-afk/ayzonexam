@@ -24,7 +24,7 @@ import (
 // HandleUpdate — что бот делает с входящим (bot.OnUpdate). false — не наш случай: бот ответит кнопкой
 // запуска приложения.
 //
-// Ученик: /help — следующее сообщение уходит в поддержку; голосовое — ответ Speaking; /cancel.
+// Ученик: /help — следующее сообщение уходит в поддержку; /speaking — вопрос Speaking; голосовое — ответ; /cancel.
 // Админ: ответ (reply) на обращение — уходит ученику; /post — новость; /hide <id>; кнопки оплат.
 func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 	if s.Msg == nil {
@@ -32,6 +32,10 @@ func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 	}
 	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "dq:") {
 		s.dailyCallback(ctx, c)
+		return true
+	}
+	if c := u.CallbackQuery; c != nil && strings.HasPrefix(c.Data, "sp:") {
+		s.speakingCallback(ctx, c)
 		return true
 	}
 	if c := u.CallbackQuery; c != nil {
@@ -67,6 +71,9 @@ func (s *Server) HandleUpdate(ctx context.Context, u bot.Update) bool {
 			s.Log.Error("вопрос дня: база", "err", err)
 		}
 		s.say(ctx, usr.TelegramID, usr.Lang, "daily.on", nil, "-")
+		return true
+	case text == "/speaking":
+		s.speakingPick(ctx, usr)
 		return true
 	case text == "/cancel":
 		s.setState(ctx, usr, "")

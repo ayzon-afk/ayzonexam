@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"ayzonexam/internal/ai"
+	"ayzonexam/internal/bot"
 )
 
 var (
@@ -204,9 +205,23 @@ func (s *Store) List(ctx context.Context, userID int64, limit int) ([]Check, err
 	return list, rows.Err()
 }
 
-// Notifier сообщает ученику итог: band nil — оценить не удалось. OnDone — проверка закрыта (mock).
+// Notifier сообщает ученику итог: r nil — оценить не удалось. OnDone — проверка закрыта (mock).
 type Notifier interface {
-	SpeakingChecked(ctx context.Context, telegramID int64, lang string, checkID int64, band *float64) error
+	SpeakingChecked(ctx context.Context, telegramID int64, lang string, checkID int64, r *bot.SpeakingReport) error
+}
+
+// Report — короткий разбор для сообщения бота: критерии, вывод и до трёх исправлений.
+func Report(band float64, r ai.SpeakingResult, fromBot bool) *bot.SpeakingReport {
+	rep := &bot.SpeakingReport{Band: band, FC: r.FC.Score, LR: r.LR.Score, GRA: r.GRA.Score, PR: r.PR.Score, Summary: r.Summary, More: fromBot}
+	for _, m := range r.Mistakes {
+		if len(rep.Fixes) == 3 {
+			break
+		}
+		if m.Quote != "" && m.Fix != "" {
+			rep.Fixes = append(rep.Fixes, [2]string{m.Quote, m.Fix})
+		}
+	}
+	return rep
 }
 
 const (
@@ -251,7 +266,7 @@ func (q *Queue) Run(ctx context.Context) {
 
 type job struct {
 	id, telegramID int64
-	lang           string
+	lang, source   string
 	questions      []ai.SpeakingQuestion
 	attempts       int
 }
@@ -269,7 +284,7 @@ func (q *Queue) Step(ctx context.Context) (bool, error) {
 			WHERE (status = 'queued' AND run_after <= $1) OR (status = 'processing' AND locked_until < $1)
 			ORDER BY run_after LIMIT 1
 			FOR UPDATE SKIP LOCKED)
-		RETURNING c.id, u.telegram_id, c.lang, c.questions, c.attempts`, now, now.Add(lease)).Scan(&j.id, &j.telegramID, &j.lang, &qs, &j.attempts)
+		RETURNING c.id, u.telegram_id, c.lang, c.source, c.questions, c.attempts`, now, now.Add(lease)).Scan(&j.id, &j.telegramID, &j.lang, &j.source, &qs, &j.attempts)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return false, nil
 	}
@@ -350,7 +365,7 @@ func (q *Queue) finish(ctx context.Context, j job, r ai.SpeakingResult) error {
 	if err != nil || !done {
 		return err
 	}
-	q.notify(ctx, j, &band)
+	q.notify(ctx, j, Report(band, r, j.source == "bot"))
 	return nil
 }
 
@@ -381,14 +396,14 @@ func (q *Queue) close(ctx context.Context, j job, sql string, args ...any) (bool
 	return true, tx.Commit(ctx)
 }
 
-func (q *Queue) notify(ctx context.Context, j job, band *float64) {
+func (q *Queue) notify(ctx context.Context, j job, r *bot.SpeakingReport) {
 	if q.OnDone != nil {
 		q.OnDone(ctx, j.id)
 	}
 	if q.Notify == nil {
 		return
 	}
-	if err := q.Notify.SpeakingChecked(ctx, j.telegramID, j.lang, j.id, band); err != nil {
+	if err := q.Notify.SpeakingChecked(ctx, j.telegramID, j.lang, j.id, r); err != nil {
 		q.Log.Warn("уведомление о Speaking не отправлено", "check", j.id, "err", err)
 	}
 }
