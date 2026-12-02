@@ -61,3 +61,41 @@ func TestStrictMock(t *testing.T) {
 		t.Fatalf("старый mock: %d %s", or.code, or.raw)
 	}
 }
+
+// «Начать заново» (ROADMAP, этап 36): брошенный mock закрывается без балла, новый начинается; чужой не закрыть;
+// закрытый не виден в списке и истории, проверка AI, дошедшая позже, его не закрывает.
+func TestAbandonMock(t *testing.T) {
+	h := newHandler(t, Deps{Admins: []int64{adminTG}})
+	auth, other := initData(9561, ""), initData(9562, "")
+	m := do(t, h, "POST", "/api/mock", auth, "")
+	if m.code != 200 {
+		t.Fatalf("mock: %d %s", m.code, m.raw)
+	}
+	id := int64(m.body["id"].(float64))
+	if r := do(t, h, "POST", "/api/mock", auth, ""); r.code != 409 || r.body["error"] != "mock_active" {
+		t.Fatalf("второй mock при идущем: %d %s", r.code, r.raw)
+	}
+	path := fmt.Sprintf("/api/mock/%d/abandon", id)
+	if r := do(t, h, "POST", path, other, ""); r.code != 404 {
+		t.Fatalf("чужой mock закрылся: %d %s", r.code, r.raw)
+	}
+	if r := do(t, h, "POST", path, auth, ""); r.code != 204 {
+		t.Fatalf("закрыть: %d %s", r.code, r.raw)
+	}
+	if r := do(t, h, "POST", path, auth, ""); r.code != 409 {
+		t.Fatalf("закрыть второй раз: %d %s", r.code, r.raw)
+	}
+	list := do(t, h, "GET", "/api/mock", auth, "")
+	if list.body["active"] != nil || len(list.body["past"].([]any)) != 0 {
+		t.Fatalf("закрытый mock виден: %s", list.raw)
+	}
+	if hist := do(t, h, "GET", "/api/history", auth, ""); strings.Contains(hist.raw, `"kind":"mock"`) {
+		t.Fatalf("закрытый mock в истории: %s", hist.raw)
+	}
+	if closed, err := h.exam.UpdateMock(t.Context(), id, now); err != nil || closed {
+		t.Fatalf("UpdateMock закрытого: %v %v", closed, err)
+	}
+	if r := do(t, h, "POST", "/api/mock", auth, ""); r.code != 200 {
+		t.Fatalf("новый mock после «Начать заново»: %d %s", r.code, r.raw)
+	}
+}

@@ -170,6 +170,7 @@ func New(d Deps) *Server {
 	a("GET /api/mock", s.getMocks)
 	a("POST /api/mock", s.createMock)
 	a("GET /api/mock/{id}", s.getMock)
+	a("POST /api/mock/{id}/abandon", s.abandonMock)
 	a("POST /api/mock/{id}/part", s.startMockPart)
 	a("POST /api/mock/{id}/writing/start", s.startMockWriting)
 	a("POST /api/mock/{id}/writing", s.submitMockWriting)

@@ -89,9 +89,10 @@ func (s *Store) Mock(ctx context.Context, userID, id int64) (Mock, error) {
 	return scanMock(s.pool.QueryRow(ctx, `SELECT `+mockCols+` FROM mocks WHERE id = $1 AND user_id = $2`, id, userID))
 }
 
-// Mocks — mock ученика, новые первыми.
+// Mocks — mock ученика, новые первыми; закрытые без балла — не показываются.
 func (s *Store) Mocks(ctx context.Context, userID int64, limit int) ([]Mock, error) {
-	rows, err := s.pool.Query(ctx, `SELECT `+mockCols+` FROM mocks WHERE user_id = $1 ORDER BY started_at DESC LIMIT $2`, userID, limit)
+	rows, err := s.pool.Query(ctx, `SELECT `+mockCols+` FROM mocks WHERE user_id = $1 AND status <> 'abandoned'
+		ORDER BY started_at DESC LIMIT $2`, userID, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -136,6 +137,14 @@ func (s *Store) CreateMock(ctx context.Context, userID int64, paidWith string, n
 	return m, tx.Commit(ctx)
 }
 
+// AbandonMock — «Начать заново»: незаконченный mock закрывается без балла, можно начать новый. Части, которые
+// AI ещё проверяет, дойдут, но mock уже не закроют (UpdateMock). false — mock уже не идёт.
+func (s *Store) AbandonMock(ctx context.Context, userID, id int64, now time.Time) (bool, error) {
+	tag, err := s.pool.Exec(ctx, `UPDATE mocks SET status = 'abandoned', finished_at = $3 WHERE id = $1 AND user_id = $2 AND status = 'active'`,
+		id, userID, now)
+	return tag.RowsAffected() == 1, err
+}
+
 // PartAttempt — попытка части Listening или Reading этого mock: сданная или идущая; nil — не начата.
 func (s *Store) PartAttempt(ctx context.Context, mockID int64, kind string) (*Attempt, error) {
 	a, err := scanAttempt(s.pool.QueryRow(ctx, `SELECT `+attemptCols+` FROM attempts a JOIN tests t ON t.id = a.test_id
@@ -176,7 +185,7 @@ func (s *Store) UpdateMock(ctx context.Context, mockID int64, now time.Time) (bo
 	}
 	defer tx.Rollback(ctx)
 	m, err := scanMock(tx.QueryRow(ctx, `SELECT `+mockCols+` FROM mocks WHERE id = $1 FOR UPDATE`, mockID))
-	if err != nil || m.Status == "done" {
+	if err != nil || m.Status != "active" {
 		return false, err
 	}
 	for _, kind := range []string{Listening, Reading} {

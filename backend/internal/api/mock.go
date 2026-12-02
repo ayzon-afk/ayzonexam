@@ -355,6 +355,24 @@ func (s *server) getMock(w http.ResponseWriter, r *http.Request, u users.User) {
 	writeJSON(w, http.StatusOK, v)
 }
 
+// abandonMock — «Начать заново»: застрявший mock (часть начата и брошена) закрывается без балла (ROADMAP, этап 36).
+func (s *server) abandonMock(w http.ResponseWriter, r *http.Request, u users.User) {
+	m, ok := s.loadMock(w, r, u, true)
+	if !ok {
+		return
+	}
+	done, err := s.exam.AbandonMock(r.Context(), u.ID, m.ID, s.Now())
+	if err != nil {
+		s.fail(w, r, err)
+		return
+	}
+	if !done {
+		writeError(w, http.StatusConflict, "mock_done")
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
 // startMockPart — Listening или Reading mock: новая попытка или продолжение идущей.
 func (s *server) startMockPart(w http.ResponseWriter, r *http.Request, u users.User) {
 	m, ok := s.loadMock(w, r, u, true)

@@ -141,6 +141,9 @@ func (s *server) adminTestImport(w http.ResponseWriter, r *http.Request, a users
 			b.Kind, b.Title, b.FullSize, b.Minutes, b.Passage, b.Transcript, qs, gs, ps, audioID, x.Source).Scan(&id)
 	}
 	if err == nil {
+		_, err = tx.Exec(ctx, channelTitles, channelSource)
+	}
+	if err == nil {
 		err = tx.Commit(ctx)
 	}
 	if err != nil {
@@ -186,6 +189,13 @@ func readFile(fh *multipart.FileHeader, limit int64) ([]byte, error) {
 
 // channelSource — тест канала «IELTS Volume» (V08-T03-R): их загружают папкой сотней сразу.
 const channelSource = `^V[0-9]{2}-T[0-9]+-[LR]$`
+
+// channelTitles — тесты канала под своим именем (ROADMAP, этап 38): «AYZON Test N · Reading», N — по тому и номеру
+// теста, у Listening и Reading одного теста — один. Тот же запрос — миграция 0034.
+const channelTitles = `UPDATE tests t SET title = 'AYZON Test ' || r.n || CASE t.kind WHEN 'listening' THEN ' · Listening' ELSE ' · Reading' END
+	FROM (SELECT id, dense_rank() OVER (ORDER BY substr(source, 2, 2)::int, substr(split_part(source, '-', 2), 2)::int) AS n
+		FROM tests WHERE source ~ $1) r
+	WHERE t.id = r.id`
 
 // adminTestsShowChannel — показать ученикам все скрытые тесты канала одной кнопкой, после загрузки папки и
 // предпросмотра нескольких. Свои задания владельца (без source канала) не трогает.

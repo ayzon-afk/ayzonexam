@@ -180,7 +180,7 @@ const channelTest = {
   ],
   questions: [
     { q: 'Move ____ cassette players into the stockroom.', options: [], kind: 'text', group: 1 },
-    { q: 'Make sure the stock is ____ .', options: [], kind: 'text', group: 1 },
+    { q: 'Contact details\nType of event: ____', options: [], kind: 'text', group: 1 },
     { q: 'Check the accuracy of the ____ in the very last section of the extremely long monthly inventory report', options: [], kind: 'text', group: 1 },
     { q: 'general films', options: L.slice(0, 3), group: 2 },
     { q: 'foreign language films with subtitles in several languages', options: L.slice(0, 3), group: 2 },

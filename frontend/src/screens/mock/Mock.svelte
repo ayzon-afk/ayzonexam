@@ -27,6 +27,9 @@
   let camOk = $state(cameraChecked())
   const ready = $derived(laptop && camOk)
   let agreed = $state(false)
+  // «Начать заново» (ROADMAP, этап 36): брошенная часть не держит ученика навсегда — mock закрывается без балла.
+  let asking = $state(false)
+  let closing = $state(false)
 
   const parts: { id: MockPart; name: string; min: number }[] = [
     { id: 'listening', name: 'Listening', min: 30 },
@@ -84,6 +87,30 @@
     go(r)
   }
 
+  async function restart() {
+    if (!active) return
+    closing = true
+    try {
+      await api.abandonMock(active.id)
+      haptic.success()
+      asking = false
+      await load()
+    } catch {
+      haptic.error()
+      error = 'app.error'
+    } finally {
+      closing = false
+    }
+  }
+
+  // Время части вышло, а она не сдана: вместо «идёт · 0:00» — подсказка открыть и сдать.
+  function timing(p: MockView['parts'][MockPart]): string {
+    if (p.state !== 'running' || !p.ends_at) return ''
+    const left = new Date(p.ends_at).getTime() - now
+    return left > 0 ? ` · ${clock(left)}` : ''
+  }
+  const expired = (p: MockView['parts'][MockPart]) => p.state === 'running' && !!p.ends_at && new Date(p.ends_at).getTime() <= now
+
   // Пока AI проверяет Writing или Speaking — обновлять раз в 10 с.
   const tick = setInterval(() => {
     now = Date.now()
@@ -123,7 +150,7 @@
             <span class="grow">
               <strong>{p.name}</strong>
               <span class="tag">
-                {t('time.min', { n: p.min })} · {t(label[st.state]!)}{st.ends_at && st.state === 'running' ? ` · ${clock(new Date(st.ends_at).getTime() - now)}` : ''}
+                {t('time.min', { n: p.min })} · {expired(st) ? t('mock.timeUp') : t(label[st.state]!) + timing(st)}
               </span>
             </span>
             {#if st.band !== null}<span class="num">{formatBand(st.band)}</span>{:else if st.state !== 'checking'}<span class="chev" aria-hidden="true">›</span>{/if}
@@ -133,6 +160,14 @@
     </ol>
     {#if failedChecks}<p class="error">{t('mock.failedCheck')}</p>{/if}
     <p class="hint">{active.strict ? t('mock.strictSaved') : t('mock.saved')}</p>
+    {#if asking}
+      <p>{t('mock.restartAsk')}</p>
+      <button class="btn" disabled={closing} onclick={restart}>{t('mock.restartYes')}</button>
+      <button class="btn btn-plain" disabled={closing} onclick={() => (asking = false)}>{t('mock.restartNo')}</button>
+    {:else}
+      <button class="btn btn-plain" onclick={() => (asking = true)}>{t('mock.restart')}</button>
+    {/if}
+    {#if error}<p class="error">{t(error)}</p>{/if}
   </section>
 {:else}
   <section class="card stack">

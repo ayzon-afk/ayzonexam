@@ -39,6 +39,8 @@
     width: 100%;
     padding: 0;
     overflow-wrap: anywhere;
+    /* Подписи тестов канала («Contact details», «Type of event: ____») — строками, как в тесте (ROADMAP, этап 37). */
+    white-space: pre-line;
   }
 
   div {

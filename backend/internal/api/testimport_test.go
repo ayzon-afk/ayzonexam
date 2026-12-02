@@ -136,6 +136,12 @@ func TestReadingNoText(t *testing.T) {
 	if r := importForm(t, h, admin, pkg, nil); r.code != 200 {
 		t.Fatalf("загрузка: %d %s", r.code, r.raw)
 	}
+	// Своё имя вместо «Volume» (этап 38): номер — по тому и тесту.
+	var title string
+	pool.QueryRow(t.Context(), `SELECT title FROM tests WHERE source = 'V10-T09-R'`).Scan(&title)
+	if !strings.HasPrefix(title, "AYZON Test ") || !strings.HasSuffix(title, " · Reading") {
+		t.Fatalf("название теста канала: %q", title)
+	}
 
 	// Тест, у которого текст пропал раньше (старая загрузка или правка): пометка в списке.
 	pool.Exec(t.Context(), `UPDATE tests SET parts = jsonb_set(parts, '{1,passage}', '""') WHERE source = 'V10-T09-R'`)

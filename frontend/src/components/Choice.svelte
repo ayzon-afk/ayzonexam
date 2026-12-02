@@ -37,6 +37,8 @@
     width: 100%;
     padding: 0 0 10px;
     font-weight: 500;
+    /* Подписи тестов канала («Contact details», «Type of event: ____») — строками, как в тесте (ROADMAP, этап 37). */
+    white-space: pre-line;
   }
 
   div {

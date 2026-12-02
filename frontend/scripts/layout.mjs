@@ -343,7 +343,10 @@ for (const [name, c] of picked) {
   await evaluate(s, SETTLED)
   let broken = ''
   for (const step of c.steps) {
-    if (!(await evaluate(s, CLICK(step)))) {
+    // Экран, загружаемый лениво, может появиться чуть позже «успокоения» — до 2 с повторов, иначе шаг сломан.
+    let clicked = false
+    for (let k = 0; k < 20 && !(clicked = await evaluate(s, CLICK(step))); k++) await sleep(100)
+    if (!clicked) {
       broken = `шаг «${step}» не нашёл, куда нажать`
       break
     }

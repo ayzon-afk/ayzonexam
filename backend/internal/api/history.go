@@ -36,7 +36,7 @@ func (s *server) getHistory(w http.ResponseWriter, r *http.Request, u users.User
 		FROM speaking_checks WHERE user_id = $1
 		UNION ALL
 		SELECT 'mock', id, '', overall::float8, status, false, false, true, coalesce(finished_at, started_at)
-		FROM mocks WHERE user_id = $1
+		FROM mocks WHERE user_id = $1 AND status <> 'abandoned'
 		ORDER BY 9 DESC LIMIT 100`, u.ID)
 	if err != nil {
 		s.fail(w, r, err)

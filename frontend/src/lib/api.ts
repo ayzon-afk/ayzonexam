@@ -432,6 +432,7 @@ export const api = {
 
   mocks: () => get<{ active: MockView | null; past: MockSummary[]; quota: MockQuota }>('/api/mock'),
   newMock: () => post<MockView>('/api/mock'),
+  abandonMock: (id: number) => post<void>(`/api/mock/${id}/abandon`),
   mock: (id: number) => get<MockView>(`/api/mock/${id}`),
   mockPart: (id: number, kind: 'listening' | 'reading') => post<Started>(`/api/mock/${id}/part`, { kind }),
   mockWritingStart: (id: number) => post<{ ends_at: string; task1: MockPrompt | null; task2: MockPrompt }>(`/api/mock/${id}/writing/start`),
