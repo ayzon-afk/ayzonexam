@@ -627,9 +627,12 @@ func (s *server) adminTournamentAct(w http.ResponseWriter, r *http.Request, a us
 // Задания: Reading, Listening, тест уровня; темы Writing; вопросы Speaking.
 
 func (s *server) adminTests(w http.ResponseWriter, r *http.Request, _ users.User) {
-	// Без текстов и вопросов: с банком тестов канала их сотня, целиком задание отдаёт adminTest.
+	// Без текстов и вопросов: с банком тестов канала их сотня, целиком задание отдаёт adminTest. no_text — Reading,
+	// у которого пуст текст хотя бы одной части: ученик видит одни вопросы (ROADMAP, этап 34).
 	s.listJSON(w, r, "tests", `SELECT t.id, t.kind, t.title, t.full_size, t.minutes, t.audio_id, jsonb_array_length(t.questions) AS count, t.source, t.active,
-			(SELECT count(*) FROM attempts a WHERE a.test_id = t.id AND a.finished_at IS NOT NULL) AS attempts
+			(SELECT count(*) FROM attempts a WHERE a.test_id = t.id AND a.finished_at IS NOT NULL) AS attempts,
+			t.kind = 'reading' AND CASE WHEN jsonb_array_length(t.parts) = 0 THEN btrim(t.passage) = ''
+				ELSE EXISTS (SELECT 1 FROM jsonb_array_elements(t.parts) p WHERE btrim(coalesce(p->>'passage', '')) = '') END AS no_text
 		FROM tests t WHERE t.source <> 'level-adaptive' ORDER BY t.kind, t.id`)
 }
 
@@ -662,6 +665,22 @@ func validTest(b *testBody) bool {
 		b.Parts = []exam.Part{}
 	}
 	return exam.Validate(b.Questions, b.Groups, b.Parts) == nil
+}
+
+// hasText — у Reading есть текст: у задания без частей — общий, иначе у каждой части.
+func hasText(b *testBody) bool {
+	if b.Kind != exam.Reading {
+		return true
+	}
+	if len(b.Parts) == 0 {
+		return strings.TrimSpace(b.Passage) != ""
+	}
+	for _, p := range b.Parts {
+		if strings.TrimSpace(p.Passage) == "" {
+			return false
+		}
+	}
+	return true
 }
 
 func (s *server) adminTestSave(w http.ResponseWriter, r *http.Request, a users.User) {

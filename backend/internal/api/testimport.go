@@ -49,6 +49,10 @@ func (s *server) adminTestImport(w http.ResponseWriter, r *http.Request, a users
 		writeError(w, http.StatusBadRequest, "bad_test")
 		return
 	}
+	if !hasText(&b) { // тест канала без текста ученику бесполезен — пусть конвертер соберёт его заново
+		writeError(w, http.StatusBadRequest, "no_text")
+		return
+	}
 	images := map[string]int{} // имя файла → номер группы с 0
 	for i, g := range x.Groups {
 		if g.ImageFile != "" && i < len(b.Groups) {

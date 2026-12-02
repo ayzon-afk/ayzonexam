@@ -67,6 +67,7 @@
       title: edit.title,
       minutes: edit.minutes,
       passage: edit.passage,
+      parts: edit.parts,
       questions: qs.map((q) => ({ q: q.q, options: q.options ?? [], kind: q.kind, group: q.group })),
       groups: gs.map((g) => ({ title: g.title, text: g.text, options: g.options, pick: g.pick, image: g.image ? `/media/${g.image}` : undefined })),
     }
@@ -136,6 +137,7 @@
           has_attempts: 'уже есть попытки учеников — не заменяю',
           no_audio: 'нет аудио',
           no_image: 'нет картинки группы',
+          no_text: 'у Reading нет текста — собрать тест заново',
           bad_test: 'ошибка в test.json',
           bad_audio: 'аудио не mp3/ogg/m4a или больше 15 МБ',
         }
@@ -163,7 +165,7 @@
       note = 'Группы — не JSON (пустые — []).'
       return
     }
-    const body = { kind: edit.kind, title: edit.title, full_size: edit.full_size, minutes: Number(edit.minutes), passage: edit.passage, transcript: edit.transcript, questions: qs, groups: gs, active: edit.active }
+    const body = { kind: edit.kind, title: edit.title, full_size: edit.full_size, minutes: Number(edit.minutes), passage: edit.passage, transcript: edit.transcript, questions: qs, groups: gs, parts: edit.parts ?? [], active: edit.active }
     try {
       const res = edit.id ? await adm.put<{ id: number }>(`tests/${edit.id}`, body) : await adm.post<{ id: number }>('tests', body)
       edit.id = res.id
@@ -309,7 +311,9 @@
       <input bind:value={edit.title} placeholder="Название" />
       <label>Минут на таймере <input type="number" min="1" max="90" bind:value={edit.minutes} /></label>
       <label class="check"><input type="checkbox" bind:checked={edit.full_size} /> Полноразмерная часть для mock (около 40 вопросов)</label>
-      {#if edit.kind === 'reading'}<textarea bind:value={edit.passage} rows="10" placeholder="Текст Reading. Абзацы — через пустую строку."></textarea>{/if}
+      {#if edit.parts?.length}
+        <p class="hint">Частей: {edit.parts.length} — у каждой свой текст (виден в предпросмотре); при сохранении они не меняются.</p>
+      {:else if edit.kind === 'reading'}<textarea bind:value={edit.passage} rows="10" placeholder="Текст Reading. Абзацы — через пустую строку."></textarea>{/if}
       {#if edit.kind === 'listening'}<textarea bind:value={edit.transcript} rows="10" placeholder="Сценарий: «Имя: реплика» по строкам. Ученик видит его после сдачи; по нему же — озвучка."></textarea>{/if}
       {#if edit.source}<p class="hint">Тест канала {edit.source} — правьте в конвертере и загрузите папку снова (пока нет попыток).</p>{/if}
       <textarea class="mono" bind:value={qjson} rows="12"></textarea>
@@ -320,11 +324,16 @@
       <button class="btn" onclick={saveTest}>Сохранить</button>
     </section>
     {#if preview && previewKey}
-      {#if preview.passage}
-        <article class="card stack">
-          {#each preview.passage.split('\n\n') as p, i (i)}<p>{p}</p>{/each}
-        </article>
-      {/if}
+      {#each preview.parts?.length ? preview.parts : [{ title: '', passage: preview.passage }] as part, k (k)}
+        {#if preview.kind === 'reading' || part.passage}
+          <article class="card stack">
+            {#if part.title}<h2>{part.title}</h2>{/if}
+            {#if part.passage}
+              {#each part.passage.split('\n\n') as p, i (i)}<p>{p}</p>{/each}
+            {:else}<p class="hint">Нет текста — ученик увидит одни вопросы.</p>{/if}
+          </article>
+        {/if}
+      {/each}
       <Questions test={preview} answers={previewKey.answers} key={previewKey.key} marks={previewKey.marks} />
     {/if}
     {#if edit.id && edit.kind === 'listening'}
@@ -354,7 +363,7 @@
           <button class="row" onclick={() => openTest(t)}>
             <span class="grow">
               <strong>{t.title}</strong>
-              <span class="tag">{t.source ? t.source + ' · ' : ''}{kinds[t.kind]} · {t.count} вопр. · {t.minutes} мин{t.full_size ? ' · для mock' : ''}{t.kind === 'listening' && !t.audio_id ? ' · без аудио' : ''} · сдали {t.attempts}</span>
+              <span class="tag">{t.source ? t.source + ' · ' : ''}{kinds[t.kind]} · {t.count} вопр. · {t.minutes} мин{t.full_size ? ' · для mock' : ''}{t.kind === 'listening' && !t.audio_id ? ' · без аудио' : ''}{t.no_text ? ' · нет текста' : ''} · сдали {t.attempts}</span>
             </span>
             <span class="tag">{t.active ? 'видно' : 'скрыто'}</span>
           </button>

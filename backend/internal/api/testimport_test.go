@@ -119,3 +119,37 @@ func TestShowChannelTests(t *testing.T) {
 		t.Fatalf("скрыто тестов канала: %d; своё задание включено: %v", hidden, own)
 	}
 }
+
+// Reading канала без текста не загружается, а уже загруженный такой тест список админки помечает no_text
+// (ROADMAP, этап 34): иначе ученик видит одни вопросы.
+func TestReadingNoText(t *testing.T) {
+	h := newHandler(t, Deps{Admins: []int64{adminTG}})
+	admin := initData(adminTG, "")
+	pkg := `{"source":"V10-T09-R","kind":"reading","title":"Volume 10 · Test 9 · Reading","minutes":60,"full_size":true,
+		"parts":[{"title":"Passage 1","passage":"PASSAGE1","from":1,"to":1},{"title":"Passage 2","passage":"Text 2","from":2,"to":2}],
+		"questions":[{"q":"One","options":["A","B"],"answer":0,"type":"detail"},{"q":"Two","options":["A","B"],"answer":1,"type":"detail"}]}`
+	for _, bad := range []string{strings.Replace(pkg, "PASSAGE1", " ", 1), strings.Replace(pkg, `"passage":"PASSAGE1",`, "", 1)} {
+		if r := importForm(t, h, admin, bad, nil); r.code != 400 || !strings.Contains(r.raw, "no_text") {
+			t.Fatalf("часть без текста загрузилась: %d %s", r.code, r.raw)
+		}
+	}
+	if r := importForm(t, h, admin, pkg, nil); r.code != 200 {
+		t.Fatalf("загрузка: %d %s", r.code, r.raw)
+	}
+
+	// Тест, у которого текст пропал раньше (старая загрузка или правка): пометка в списке.
+	pool.Exec(t.Context(), `UPDATE tests SET parts = jsonb_set(parts, '{1,passage}', '""') WHERE source = 'V10-T09-R'`)
+	list := do(t, h, "GET", "/api/admin/tests", admin, "")
+	var hit bool
+	for _, x := range list.body["tests"].([]any) {
+		row := x.(map[string]any)
+		if row["source"] == "V10-T09-R" {
+			hit = row["no_text"] == true
+		} else if row["kind"] == "listening" && row["no_text"] == true {
+			t.Fatalf("Listening помечен «нет текста»: %v", row)
+		}
+	}
+	if !hit {
+		t.Fatalf("Reading без текста части не помечен: %s", list.raw[:min(len(list.raw), 400)])
+	}
+}
